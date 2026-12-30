@@ -12,3 +12,10 @@
 .tv-pick[hidden] { display: none; }
 .tv-pick span { flex: 1; }
 .tv-player td input { width: 56px; } .tv-player .tv-banner { max-height: 160px; object-fit: cover; }
+.taverna-t20 h3 { margin: 8px 0 2px; border-bottom: 2px solid var(--color-warm-2, #c9593f); }
+.taverna-t20 h4 { margin: 4px 0; }
+.taverna-t20 table { margin: 0; }
+.taverna-t20 td select { min-width: 90px; }
+.tv-player td:first-child { width: 36px; }
+.tv-player td:nth-child(3) { width: 90px; }
+.tv-player td:last-child { width: 130px; white-space: nowrap; }

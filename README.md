@@ -2,16 +2,16 @@
 
 Módulo para Foundry V14 e Tormenta20 1.6.7. Sem dependência de outros módulos.
 
-**Versão 0.4.0: comanda completa, com pagamento, entrega, caixa e livro-caixa.**
+**Versão 0.5.0: preços base de estadia, conta igual ou individual, retirada de personagens, horário e categorias.**
 
 ## Atualizar (repositório já publicado)
 Copie os arquivos novos sobre a pasta do projeto e rode:
 
     git add .
-    git commit -m "Pagamento e entrega"
+    git commit -m "Ajustes 0.5.0"
     git push
-    git tag v0.4.0
-    git push origin v0.4.0
+    git tag v0.5.0
+    git push origin v0.5.0
 
 No Foundry, use Atualizar na lista de módulos. A tela abre pelo botão Tavernas na aba de Diários.
 

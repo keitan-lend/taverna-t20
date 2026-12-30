@@ -1,5 +1,5 @@
 import * as Store from "../services/tavern-store.js";
-import { applyField, effectivePrice } from "../logic/tavern-model.js";
+import { applyField, effectivePrice, CATEGORIES } from "../logic/tavern-model.js";
 import { formatCopper } from "../logic/money.js";
 import { removeLine } from "../logic/order.js";
 import { total } from "../logic/tab.js";
@@ -9,7 +9,7 @@ import { pickProducts } from "./catalog-picker.js";
 
 const { ApplicationV2, DialogV2 } = foundry.applications.api;
 const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
-const REST = { ruim: "Ruim", normal: "Normal", confortavel: "Confortável", luxuoso: "Luxuoso" };
+const REST = { ruim: "Ruim", normal: "Comum", confortavel: "Confortável", luxuoso: "Luxuoso" };
 const button = (action, label, extra = "") => `<button type="button" data-action="${action}" ${extra}>${label}</button>`;
 const input = (path, value, attrs = 'type="text"') => `<input ${attrs} data-field="${path}" value="${esc(value)}">`;
 const check = (path, on) => `<input type="checkbox" data-field="${path}" ${on ? "checked" : ""}>`;
@@ -29,8 +29,16 @@ async function askPayment(tavern) {
   return DialogV2.wait({
     window: { title: "Fechar conta" },
     content: `<label>Comanda <select name="guest">${tabs}</select></label>
-      <p>Quem paga (marcando vários, divide em partes iguais):</p>${actors}`,
+      <label>Divisão <select name="mode">
+        <option value="equal">Partes iguais entre os marcados</option>
+        <option value="individual">Consumo individual (cada um paga o seu)</option></select></label>
+      <div class="tv-payers"><p>Quem paga:</p>${actors}</div>`,
+    render: (event, dialog) => {
+      const mode = dialog.element.querySelector("[name=mode]");
+      mode.addEventListener("change", () => dialog.element.querySelector(".tv-payers").hidden = mode.value === "individual");
+    },
     buttons: [{ action: "pay", label: "Cobrar", default: true, callback: (event, button) => ({
+      mode: button.form.querySelector("[name=mode]").value,
       guestUuid: button.form.querySelector("[name=guest]").value || null,
       payers: [...button.form.querySelectorAll("[name=payer]:checked")].map(i => ({ actorUuid: i.value, name: i.dataset.name }))
     }) }],
@@ -70,6 +78,9 @@ export class TavernManager extends ApplicationV2 {
       },
       async cancelLine(event, target) {
         await this.save(this.selected, t => removeLine(t, target.dataset.id));
+      },
+      async kick(event, target) {
+        await this.save(this.selected, t => ({ ...t, guests: t.guests.filter(g => g.actorUuid !== target.dataset.id) }));
       },
       async closeTab() {
         const id = this.selected;
@@ -120,6 +131,7 @@ export class TavernManager extends ApplicationV2 {
     const menu = t.menu.map(m => `<tr>
       <td><img src="${esc(m.img)}"></td>
       <td>${input(`menu.${m.id}.name`, m.name)}</td>
+      <td><select data-field="menu.${m.id}.category">${CATEGORIES.map(c => `<option ${c === m.category ? "selected" : ""}>${c}</option>`).join("")}</select></td>
       <td>${input(`menu.${m.id}.price`, m.priceCopper / 10, 'type="number" min="0" step="0.1"')}
         <small>${formatCopper(effectivePrice(t, m.priceCopper))}</small></td>
       <td>${input(`menu.${m.id}.stock`, m.stock ?? "", 'type="number" min="0" placeholder="∞"')}</td>
@@ -138,20 +150,21 @@ export class TavernManager extends ApplicationV2 {
     const ledger = t.ledger.slice(-20).reverse().map(e => `<tr><td>${new Date(e.date).toLocaleString("pt-BR")}</td>
       <td>${e.shares.map(s => `${esc(s.name)}: ${formatCopper(s.amount)}`).join(", ")}</td>
       <td>${e.lines.map(l => `${l.quantity}× ${esc(l.name)}`).join(", ")}</td><td>${formatCopper(e.total)}</td></tr>`).join("");
-    return `${pending}<p>Presentes: ${t.guests.map(g => esc(g.name)).join(", ") || "ninguém"}</p>
+    return `${pending}<p>Presentes: ${t.guests.map(g => `${esc(g.name)} ${button("kick", "Retirar", `data-id="${g.actorUuid}"`)}`).join(" · ") || "ninguém"}</p>
       <h3>Comandas abertas — ${formatCopper(total(t.tab))}</h3><table>${tabs}</table>
       <div>${t.tab.length ? button("closeTab", "Fechar conta") : ""}</div>
       <details><summary>Caixa: ${formatCopper(t.cash)} · livro-caixa</summary><table>${ledger}</table></details>
       <label>Nome ${input("name", t.name)}</label>
       <label>Anfitrião ${input("host", t.host)}</label>
+      <label>Horário ${input("hours", t.hours)}</label>
       <label>Imagem ${input("img", t.img)} ${button("pickImage", "Escolher")}</label>
       <label>Descrição <textarea data-field="description" rows="3">${esc(t.description)}</textarea></label>
       <label>Ajuste de preços (%) ${input("priceModifier", t.priceModifier, 'type="number" min="-100"')}</label>
       <label>${check("open", t.open)} Aberta</label>
       <h3>Cardápio</h3>
-      <table><tr><th></th><th>Produto</th><th>Preço (T$)</th><th>Estoque</th><th>Entrega</th><th></th></tr>${menu}</table>
+      <table><tr><th></th><th>Produto</th><th>Categoria</th><th>Preço (T$)</th><th>Estoque</th><th>Entrega</th><th></th></tr>${menu}</table>
       <div>${button("addProducts", "Adicionar dos compêndios")}${button("addCustom", "Produto próprio")}</div>
-      <h3>Hospedagem</h3><table>${lodging}</table>
+      <h3>Hospedagem (por noite)</h3><p><small>Apague o preço para voltar ao valor base.</small></p><table>${lodging}</table>
       <div>${button("duplicate", "Duplicar")}${button("remove", "Excluir")}</div>`;
   }
 

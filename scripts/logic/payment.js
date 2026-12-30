@@ -6,14 +6,20 @@ export function splitShares(amount, payers) {
   return payers.map((p, i) => ({ ...p, amount: base + (i < extra ? 1 : 0) }));
 }
 
+/** Each guest pays exactly what they ordered. */
+function ownShares(lines) {
+  const guests = new Map(lines.map(l => [l.guestActorUuid, l.guestName]));
+  return [...guests].map(([actorUuid, name]) => ({ actorUuid, name, amount: total(lines.filter(l => l.guestActorUuid === actorUuid)) }));
+}
+
 /** Moves the lines out of the tab, so they cannot be charged or cancelled twice. */
-export function startPayment(tavern, { id, guestUuid = null, payers }) {
+export function startPayment(tavern, { id, guestUuid = null, payers = [], mode = "equal" }) {
   const next = structuredClone(tavern);
   const lines = next.tab.filter(l => !guestUuid || l.guestActorUuid === guestUuid);
   if (!lines.length) throw new Error("Não há pedidos para cobrar.");
-  if (!payers.length) throw new Error("Escolha quem vai pagar.");
+  if (mode === "equal" && !payers.length) throw new Error("Escolha quem vai pagar.");
   next.tab = next.tab.filter(l => !lines.includes(l));
-  next.payments.push({ id, lines, total: total(lines), shares: splitShares(total(lines), payers) });
+  next.payments.push({ id, lines, total: total(lines), shares: mode === "individual" ? ownShares(lines) : splitShares(total(lines), payers) });
   return next;
 }
 

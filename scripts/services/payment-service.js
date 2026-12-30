@@ -30,14 +30,15 @@ export function paymentService({ store, adapter, findActor, now = () => Date.now
     });
   }
 
-  async function pay(tavernId, { id, guestUuid, payers }) {
+  async function pay(tavernId, choice) {
+    const { id } = choice;
     // Check every balance before touching anything.
-    const draft = startPayment(store.get(tavernId), { id, guestUuid, payers }).payments.at(-1);
+    const draft = startPayment(store.get(tavernId), choice).payments.at(-1);
     for (const share of draft.shares) {
       const actor = await findActor(share.actorUuid);
       if (!actor || adapter.getActorWealth(actor) < share.amount) throw new Error(`${share.name} não tem dinheiro suficiente.`);
     }
-    await store.update(tavernId, t => startPayment(t, { id, guestUuid, payers }));
+    await store.update(tavernId, t => startPayment(t, choice));
     return resume(tavernId, id);
   }
 

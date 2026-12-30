@@ -73,3 +73,17 @@ test("splits, resumes after a failed delivery, never charges or books twice", as
   assert.equal(tavern.cash, 101);
   assert.equal(tavern.ledger.length, 1);
 });
+
+import { startPayment } from "../scripts/logic/payment.js";
+
+test("base lodging prices and individual split", () => {
+  let t = normalize({ lodging: [{ rest: "normal", enabled: false, priceCopper: 0 }] });
+  assert.deepEqual(t.lodging.map(l => l.priceCopper), [0, 5, 40, 200]);
+  t = applyField(t, "lodging.luxuoso.price", "0");
+  assert.equal(t.lodging[3].priceCopper, 0);
+  assert.equal(applyField(t, "lodging.luxuoso.price", "").lodging[3].priceCopper, 200);
+  t.tab = [{ guestActorUuid: "A", guestName: "A", quantity: 2, unitPriceCopper: 5 },
+    { guestActorUuid: "B", guestName: "B", quantity: 1, unitPriceCopper: 40 }];
+  const p = startPayment(t, { id: "x", mode: "individual" }).payments[0];
+  assert.deepEqual(p.shares.map(s => s.amount), [10, 40]);
+});
