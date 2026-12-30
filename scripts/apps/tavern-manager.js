@@ -1,0 +1,107 @@
+import * as Store from "../services/tavern-store.js";
+import { applyField, effectivePrice } from "../logic/tavern-model.js";
+import { formatCopper } from "../logic/money.js";
+import { pickProducts } from "./catalog-picker.js";
+
+const { ApplicationV2, DialogV2 } = foundry.applications.api;
+const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
+const REST = { ruim: "Ruim", normal: "Normal", confortavel: "Confortável", luxuoso: "Luxuoso" };
+const button = (action, label, extra = "") => `<button type="button" data-action="${action}" ${extra}>${label}</button>`;
+const input = (path, value, attrs = 'type="text"') => `<input ${attrs} data-field="${path}" value="${esc(value)}">`;
+const check = (path, on) => `<input type="checkbox" data-field="${path}" ${on ? "checked" : ""}>`;
+
+export class TavernManager extends ApplicationV2 {
+  static DEFAULT_OPTIONS = {
+    id: "taverna-t20-manager",
+    classes: ["taverna-t20"],
+    window: { title: "Tavernas", resizable: true },
+    position: { width: 820, height: 640 },
+    actions: {
+      select(event, target) { this.selected = target.dataset.id; this.render(); },
+      async create() { this.selected = await Store.create(); this.render(); },
+      async duplicate() { this.selected = await Store.duplicate(this.selected); this.render(); },
+      async remove() {
+        if (!await DialogV2.confirm({ window: { title: "Excluir taverna" }, content: "<p>Excluir esta taverna?</p>" })) return;
+        await Store.remove(this.selected);
+        this.selected = null;
+        this.render();
+      },
+      async addProducts() {
+        const id = this.selected;
+        const entries = await pickProducts();
+        if (entries.length) await this.save(id, t => ({ ...t, menu: [...t.menu, ...entries] }));
+      },
+      async addCustom() {
+        const entry = { id: foundry.utils.randomID(), itemUuid: null, itemSnapshot: null, name: "Novo produto",
+          img: "icons/svg/tankard.svg", priceCopper: 0, stock: null, deliveryMode: "none" };
+        await this.save(this.selected, t => ({ ...t, menu: [...t.menu, entry] }));
+      },
+      async removeProduct(event, target) {
+        await this.save(this.selected, t => ({ ...t, menu: t.menu.filter(m => m.id !== target.dataset.id) }));
+      },
+      pickImage() {
+        const id = this.selected;
+        new foundry.applications.apps.FilePicker.implementation({
+          type: "image", callback: path => this.save(id, t => ({ ...t, img: path }))
+        }).browse();
+      }
+    }
+  };
+
+  selected = null;
+
+  async save(id, change) {
+    await Store.update(id, change);
+    this.render();
+  }
+
+  async _renderHTML() {
+    const all = Store.list();
+    const tavern = Store.get(this.selected);
+    const nav = all.map(({ id, tavern: t }) => button("select", `${t.open ? "🟢" : "⚫"} ${esc(t.name)}`,
+      `data-id="${id}" class="${id === this.selected ? "active" : ""}"`)).join("");
+    return `<nav>${button("create", "+ Nova taverna")}${nav}</nav>
+      <section>${tavern ? this.editor(tavern) : "<p>Crie ou selecione uma taverna.</p>"}</section>`;
+  }
+
+  editor(t) {
+    const menu = t.menu.map(m => `<tr>
+      <td><img src="${esc(m.img)}"></td>
+      <td>${input(`menu.${m.id}.name`, m.name)}</td>
+      <td>${input(`menu.${m.id}.price`, m.priceCopper / 10, 'type="number" min="0" step="0.1"')}
+        <small>${formatCopper(effectivePrice(t, m.priceCopper))}</small></td>
+      <td>${input(`menu.${m.id}.stock`, m.stock ?? "", 'type="number" min="0" placeholder="∞"')}</td>
+      <td>${m.itemSnapshot ? `<select data-field="menu.${m.id}.deliveryMode">
+        <option value="none">No local</option>
+        <option value="inventory" ${m.deliveryMode === "inventory" ? "selected" : ""}>Vai p/ ficha</option></select>` : "No local"}</td>
+      <td>${button("removeProduct", "✕", `data-id="${m.id}"`)}</td></tr>`).join("");
+    const lodging = t.lodging.map(l => `<tr><td>${check(`lodging.${l.rest}.enabled`, l.enabled)} ${REST[l.rest]}</td>
+      <td>${input(`lodging.${l.rest}.price`, l.priceCopper / 10, 'type="number" min="0" step="0.1"')}</td>
+      <td><small>${formatCopper(effectivePrice(t, l.priceCopper))} por noite</small></td></tr>`).join("");
+    return `<label>Nome ${input("name", t.name)}</label>
+      <label>Anfitrião ${input("host", t.host)}</label>
+      <label>Imagem ${input("img", t.img)} ${button("pickImage", "Escolher")}</label>
+      <label>Descrição <textarea data-field="description" rows="3">${esc(t.description)}</textarea></label>
+      <label>Ajuste de preços (%) ${input("priceModifier", t.priceModifier, 'type="number" min="-100"')}</label>
+      <label>${check("open", t.open)} Aberta</label>
+      <h3>Cardápio</h3>
+      <table><tr><th></th><th>Produto</th><th>Preço (T$)</th><th>Estoque</th><th>Entrega</th><th></th></tr>${menu}</table>
+      <div>${button("addProducts", "Adicionar dos compêndios")}${button("addCustom", "Produto próprio")}</div>
+      <h3>Hospedagem</h3><table>${lodging}</table>
+      <div>${button("duplicate", "Duplicar")}${button("remove", "Excluir")}</div>`;
+  }
+
+  _replaceHTML(result, content) {
+    const scroll = content.querySelector("section")?.scrollTop ?? 0;
+    content.innerHTML = result;
+    content.querySelector("section").scrollTop = scroll;
+  }
+
+  _onRender() {
+    const id = this.selected;
+    this.element.querySelectorAll("[data-field]").forEach(el => el.addEventListener("change", () => {
+      const value = el.type === "checkbox" ? el.checked : el.value;
+      this.save(id, t => applyField(t, el.dataset.field, value));
+    }));
+  }
+}

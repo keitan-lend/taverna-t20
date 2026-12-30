@@ -20,3 +20,16 @@ test("food and lodging share one total", () => {
   assert.equal(total(lines), 260);
   assert.throws(() => lodgingLine({ id: "c", rest: "otimo", unitPriceCopper: 1 }));
 });
+
+import { normalize, applyField, effectivePrice } from "../scripts/logic/tavern-model.js";
+
+test("tavern fields, lodging prices and modifier", () => {
+  let t = normalize({ menu: [{ id: "a", priceCopper: 10, stock: null }] });
+  assert.equal(t.lodging.length, 4);
+  t = applyField(t, "lodging.luxuoso.price", "5,5");
+  t = applyField(t, "menu.a.stock", "3");
+  t = applyField(t, "priceModifier", "10");
+  assert.equal(t.lodging[3].priceCopper, 55);
+  assert.equal(t.menu[0].stock, 3);
+  assert.equal(effectivePrice(t, 100), 110);
+});

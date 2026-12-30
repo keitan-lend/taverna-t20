@@ -1,0 +1,13 @@
+.taverna-t20 .window-content { display: flex; flex-direction: row; gap: 8px; overflow: hidden; }
+.taverna-t20 nav { flex: 0 0 180px; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; }
+.taverna-t20 nav .active { font-weight: bold; outline: 2px solid; }
+.taverna-t20 section { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.taverna-t20 section > label { display: flex; align-items: center; gap: 6px; }
+.taverna-t20 section > label :is(input[type="text"], textarea) { flex: 1; }
+.taverna-t20 section > * { flex-shrink: 0; }
+.taverna-t20 section > div { display: flex; gap: 6px; }
+.taverna-t20 td img, .tv-pick img { width: 28px; height: 28px; }
+.tv-picklist { max-height: 400px; overflow-y: auto; }
+.tv-pick { display: flex; align-items: center; gap: 6px; }
+.tv-pick[hidden] { display: none; }
+.tv-pick span { flex: 1; }

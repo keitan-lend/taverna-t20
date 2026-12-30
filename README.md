@@ -2,7 +2,18 @@
 
 Módulo para Foundry V14 e Tormenta20 1.6.7. Sem dependência de outros módulos.
 
-**Versão 0.1.0: base técnica, ainda sem telas.**
+**Versão 0.2.0: tela do mestre (tavernas, cardápio, hospedagem). Falta a tela do jogador e o pagamento.**
+
+## Atualizar (repositório já publicado)
+Copie os arquivos novos sobre a pasta do projeto e rode:
+
+    git add .
+    git commit -m "Tela do mestre"
+    git push
+    git tag v0.2.0
+    git push origin v0.2.0
+
+No Foundry, use Atualizar na lista de módulos. A tela abre pelo botão Tavernas na aba de Diários.
 
 ## Publicar (o repositório precisa ser público)
 
