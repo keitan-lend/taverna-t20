@@ -1,6 +1,7 @@
 // Players ask, the active GM validates and writes.
 import * as Store from "./tavern-store.js";
 import { addLine, removeLine } from "../logic/order.js";
+import { allLines, consume } from "../logic/consumption.js";
 
 const CHANNEL = "module.taverna-t20";
 const waiting = new Map();
@@ -11,11 +12,13 @@ function ownedActor(user, uuid) {
   return actor;
 }
 
-async function handle(userId, { action, tavernId, actorUuid, lineId, kind, refId, quantity }) {
+async function handle(userId, { action, tavernId, actorUuid, lineId, kind, refId, quantity, expected }) {
   const user = game.users.get(userId);
   const actor = ownedActor(user, actorUuid);
   if (!Store.get(tavernId)) throw new Error("Taverna não encontrada.");
+  let consumed;
   await Store.update(tavernId, tavern => {
+    consumed = null;
     const others = tavern.guests.filter(g => g.actorUuid !== actorUuid);
     if (action === "enter") {
       if (!tavern.open) throw new Error("Taverna fechada.");
@@ -24,10 +27,23 @@ async function handle(userId, { action, tavernId, actorUuid, lineId, kind, refId
     if (action === "leave") return { ...tavern, guests: others }; // the tab stays
     if (action === "order") return addLine(tavern, { lineId, actorUuid, actorName: actor.name, kind, refId, quantity });
     if (action === "cancel") {
-      if (!tavern.tab.some(l => l.id === lineId && l.guestActorUuid === actorUuid)) throw new Error("Pedido não é seu.");
+      const line = tavern.tab.find(l => l.id === lineId && l.guestActorUuid === actorUuid);
+      if (!line) throw new Error("Pedido não é seu.");
+      if (line.served) throw new Error("Já foi servido: fale com o mestre.");
       return removeLine(tavern, lineId);
     }
+    if (action === "consume") {
+      const line = allLines(tavern).find(l => l.id === lineId && l.guestActorUuid === actorUuid);
+      if (!line) throw new Error("Pedido não é seu.");
+      if (others.length === tavern.guests.length) throw new Error("Entre na taverna para consumir.");
+      if (line.consumed === expected) consumed = line.name;
+      return consume(tavern, lineId, expected);
+    }
     throw new Error("Ação desconhecida.");
+  });
+  if (consumed) await ChatMessage.create({
+    content: `${foundry.utils.escapeHTML(actor.name)} consumiu ${foundry.utils.escapeHTML(consumed)}.`,
+    whisper: ChatMessage.getWhisperRecipients("GM").map(u => u.id)
   });
 }
 

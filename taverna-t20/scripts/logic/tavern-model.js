@@ -1,6 +1,18 @@
 import { REST_TYPES } from "./tab.js";
 import { silverToCopper } from "./money.js";
 
+/** Base price per night, in copper (T$ 0,5 / 4 / 20). */
+export const BASE_LODGING = { ruim: 0, normal: 5, confortavel: 40, luxuoso: 200 };
+export const CATEGORIES = ["Comidas", "Bebidas", "Poções", "Outros"];
+const categoryOf = m => ({ food: "Comidas", potion: "Poções" })[m.itemSnapshot?.system?.tipo] ?? "Outros";
+
+function lodgingOf(rest, saved) {
+  const row = { rest, enabled: false, custom: false, rooms: null, ...saved };
+  // Taverns saved before 0.5.0 keep a typed price; a zero there meant "never set".
+  if (!row.custom && !row.priceCopper) row.priceCopper = BASE_LODGING[rest];
+  return row;
+}
+
 export function normalize(data = {}) {
   return {
     schemaVersion: 1,
@@ -11,11 +23,10 @@ export function normalize(data = {}) {
     open: Boolean(data.open),
     cash: data.cash ?? 0,
     priceModifier: Math.max(-100, Math.trunc(Number(data.priceModifier) || 0)),
-    menu: data.menu ?? [],
-    lodging: Object.keys(REST_TYPES).map(rest => ({
-      rest, enabled: false, priceCopper: 0, ...data.lodging?.find(l => l.rest === rest)
-    })),
-    guests: data.guests ?? [], tab: data.tab ?? [], ledger: data.ledger ?? []
+    hours: data.hours ?? "",
+    menu: (data.menu ?? []).map(m => ({ ...m, category: m.category ?? categoryOf(m) })),
+    lodging: Object.keys(REST_TYPES).map(rest => lodgingOf(rest, data.lodging?.find(l => l.rest === rest))),
+    guests: data.guests ?? [], tab: (data.tab ?? []).map(l => l.kind === "item" ? { served: 0, consumed: 0, lost: 0, ...l } : { released: false, ...l }), ledger: data.ledger ?? [], payments: data.payments ?? []
   };
 }
 
@@ -28,12 +39,21 @@ export function effectivePrice(tavern, priceCopper) {
 export function applyField(tavern, path, value) {
   const next = structuredClone(tavern);
   const [root, key, field] = path.split(".");
-  if (!field) next[root] = value;
+  if (root === "cash") {
+    const text = String(value).trim().replace(",", ".");
+    if (text !== "") next.cash = Math.max(0, silverToCopper(text));
+  }
+  else if (!field) next[root] = value;
   else {
     const row = next[root].find(r => (root === "lodging" ? r.rest : r.id) === key);
     if (!row) return next;
-    if (field === "price") row.priceCopper = Math.max(0, silverToCopper(String(value).replace(",", ".")));
-    else if (field === "stock") row.stock = String(value).trim() === "" ? null : Math.max(0, Math.trunc(Number(value) || 0));
+    if (field === "price" && root === "lodging") {
+      const text = String(value).trim().replace(",", ".");
+      row.custom = text !== "";
+      row.priceCopper = row.custom ? Math.max(0, silverToCopper(text)) : 0;
+    }
+    else if (field === "price") row.priceCopper = Math.max(0, silverToCopper(String(value).replace(",", ".")));
+    else if (field === "stock" || field === "rooms") row[field] = String(value).trim() === "" ? null : Math.max(0, Math.trunc(Number(value) || 0));
     else row[field] = value;
   }
   return normalize(next);

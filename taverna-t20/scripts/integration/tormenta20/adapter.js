@@ -7,9 +7,24 @@ export const getPlayerCharacters = () => game.actors.filter(a => a.type === "cha
 export const getItemPrice = item => silverToCopper(item.system?.preco);
 export const getActorWealth = actor => wealthToCopper(actor.system.dinheiro);
 
+export const hasPaid = (actor, paymentId) => actor.getFlag(ID, `payments.${paymentId}`) != null;
+
+/** Gives the value back (as TO/TP/TC) and clears the marker in the same update. */
+export async function refundDebit(actor, paymentId) {
+  if (!hasPaid(actor, paymentId)) return;
+  const amount = actor.getFlag(ID, `payments.${paymentId}`);
+  const money = actor.system.dinheiro;
+  await actor.update({
+    "system.dinheiro.to": (Number(money.to) || 0) + Math.floor(amount / 100),
+    "system.dinheiro.tp": (Number(money.tp) || 0) + Math.floor((amount % 100) / 10),
+    "system.dinheiro.tc": (Number(money.tc) || 0) + (amount % 10),
+    [`flags.${ID}.payments.${paymentId}`]: null
+  });
+}
+
 /** Debits once per paymentId: the marker is saved in the same update as the coins. */
 export async function applyDebit(actor, amount, paymentId) {
-  if (actor.getFlag(ID, `payments.${paymentId}`) !== undefined) return "already-paid";
+  if (hasPaid(actor, paymentId)) return "already-paid";
   const wallet = planDebit(actor.system.dinheiro, amount);
   if (!wallet) return "insufficient";
   await actor.update({
