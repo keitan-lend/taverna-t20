@@ -24,6 +24,7 @@ export function addLine(tavern, { lineId, actorUuid, actorName, kind, refId, qua
     line = itemLine({ ...base, name: entry.name, unitPriceCopper: effectivePrice(next, entry.priceCopper),
       deliveryMode: entry.deliveryMode, itemSnapshot: entry.itemSnapshot });
     line.menuEntryId = entry.id;
+    Object.assign(line, { served: 0, consumed: 0, lost: 0 });
   }
   line.guestName = actorName;
   next.tab.push(line);
@@ -35,7 +36,7 @@ export function removeLine(tavern, lineId) {
   const line = next.tab.find(l => l.id === lineId);
   if (!line) return next;
   const entry = next.menu.find(m => m.id === line.menuEntryId);
-  if (entry && entry.stock !== null) entry.stock += line.quantity;
+  if (entry && entry.stock !== null) entry.stock += line.quantity - (line.served ?? 0); // served units do not come back
   next.tab = next.tab.filter(l => l.id !== lineId);
   return next;
 }

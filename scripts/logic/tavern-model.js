@@ -26,7 +26,7 @@ export function normalize(data = {}) {
     hours: data.hours ?? "",
     menu: (data.menu ?? []).map(m => ({ ...m, category: m.category ?? categoryOf(m) })),
     lodging: Object.keys(REST_TYPES).map(rest => lodgingOf(rest, data.lodging?.find(l => l.rest === rest))),
-    guests: data.guests ?? [], tab: data.tab ?? [], ledger: data.ledger ?? [], payments: data.payments ?? []
+    guests: data.guests ?? [], tab: (data.tab ?? []).map(l => l.kind === "item" ? { served: 0, consumed: 0, lost: 0, ...l } : l), ledger: data.ledger ?? [], payments: data.payments ?? []
   };
 }
 

@@ -95,3 +95,19 @@ test("ledger groups consumption by character, not by payer", () => {
   const result = consumptionByGuest({ lines: [line("A", 1), line("B", 2), line("A", 3)] });
   assert.deepEqual(result.map(g => [g.name, g.lines.length, g.total]), [["A", 2, 20], ["B", 1, 10]]);
 });
+
+import { serve, lose, consume, allLines, onTable } from "../scripts/logic/consumption.js";
+
+test("serve, consume once per click, lose the rest, still charged", () => {
+  const base = normalize({ open: true, guests: [{ actorUuid: "A" }],
+    menu: [{ id: "m", name: "Cerveja", priceCopper: 10, stock: 5, deliveryMode: "none" }] });
+  let t = addLine(base, { lineId: "l", actorUuid: "A", kind: "item", refId: "m", quantity: 3 });
+  assert.throws(() => consume(t, "l", 0));
+  t = consume(consume(serve(t, "l"), "l", 0), "l", 0);
+  assert.equal(t.tab[0].consumed, 1);
+  t = lose(t, "l");
+  assert.deepEqual([t.tab[0].lost, onTable(t.tab[0]), t.tab[0].quantity], [2, 0, 3]);
+  assert.equal(removeLine(t, "l").menu[0].stock, 2);
+  const paid = startPayment(t, { id: "p", mode: "individual" });
+  assert.equal(allLines(paid).length, 1);
+});

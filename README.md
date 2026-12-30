@@ -2,18 +2,7 @@
 
 Módulo para Foundry V14 e Tormenta20 1.6.7. Sem dependência de outros módulos.
 
-**Versão 0.6.0: livro-caixa com o consumo separado por personagem.**
-
-## Atualizar (repositório já publicado)
-Copie os arquivos novos sobre a pasta do projeto e rode:
-
-    git add .
-    git commit -m "Consumo por personagem"
-    git push
-    git tag v0.6.0
-    git push origin v0.6.0
-
-No Foundry, use Atualizar na lista de módulos. A tela abre pelo botão Tavernas na aba de Diários.
+**Versão 0.7.0: servir e consumir na taverna.**
 
 ## Publicar (o repositório precisa ser público)
 
@@ -24,8 +13,8 @@ Crie o repositório vazio `taverna-t20` em github.com/keitan-lend e, nesta pasta
     git commit -m "Base do Taverna T20"
     git remote add origin https://github.com/keitan-lend/taverna-t20.git
     git push -u origin main
-    git tag v0.1.0
-    git push origin v0.1.0
+    git tag v0.7.0
+    git push origin v0.7.0
 
 A tag dispara o workflow que cria a release. Depois, no Foundry: Add-on Modules > Install Module > Manifest URL:
 
@@ -40,6 +29,9 @@ No console (F12), com o mestre, usando um personagem de teste:
     await t.applyDebit(a, 25, "teste1"); // tira 2 TP 5 TC; repetir não cobra de novo
     const item = (await game.packs.get("tormenta20.pocoes").getDocuments())[0];
     await t.deliverItem(a, item.toObject(), 1, "teste1-linha1");
+
+## Uso
+O mestre e os jogadores abrem a taverna pelo botão **Tavernas** na aba de Diários. O jogador pede, o mestre serve e o jogador clica em **Consumir**. O que se perder depois de servido continua na conta.
 
 ## Testes
 

@@ -3,6 +3,7 @@ import { applyField, effectivePrice, CATEGORIES } from "../logic/tavern-model.js
 import { formatCopper } from "../logic/money.js";
 import { removeLine } from "../logic/order.js";
 import { total } from "../logic/tab.js";
+import { allLines, isOpen, isTracked, onTable, status, serve, lose } from "../logic/consumption.js";
 import { consumptionByGuest } from "../logic/payment.js";
 import { paymentService } from "../services/payment-service.js";
 import * as adapter from "../integration/tormenta20/adapter.js";
@@ -80,6 +81,16 @@ export class TavernManager extends ApplicationV2 {
       async cancelLine(event, target) {
         await this.save(this.selected, t => removeLine(t, target.dataset.id));
       },
+      async serveLine(event, target) {
+        await this.save(this.selected, t => serve(t, target.dataset.id));
+      },
+      async loseLine(event, target) {
+        await this.save(this.selected, t => lose(t, target.dataset.id));
+      },
+      async serveAll() {
+        await this.save(this.selected, t => allLines(t).filter(l => isOpen(l) && l.served < l.quantity)
+          .reduce((next, l) => serve(next, l.id), t));
+      },
       async kick(event, target) {
         await this.save(this.selected, t => ({ ...t, guests: t.guests.filter(g => g.actorUuid !== target.dataset.id) }));
       },
@@ -152,10 +163,13 @@ export class TavernManager extends ApplicationV2 {
       <strong>${new Date(e.date).toLocaleString("pt-BR")} — ${formatCopper(e.total)}</strong>
       <table><tr><th>Quem consumiu</th><th>Itens</th><th>Consumo</th></tr>${consumptionByGuest(e).map(g => `<tr>
         <td>${esc(g.name)}</td>
-        <td>${g.lines.map(l => `${l.quantity}× ${esc(l.name)}`).join("<br>")}</td>
+        <td>${g.lines.map(l => `${l.quantity}× ${esc(l.name)}${isTracked(l) ? ` <small>(${status(l)})</small>` : ""}`).join("<br>")}</td>
         <td>${formatCopper(g.total)}</td></tr>`).join("")}</table>
       <small>Quem pagou: ${e.shares.map(s => `${esc(s.name)} ${formatCopper(s.amount)}`).join(", ")}</small></article>`).join("");
-    return `${pending}<p>Presentes: ${t.guests.map(g => `${esc(g.name)} ${button("kick", "Retirar", `data-id="${g.actorUuid}"`)}`).join(" · ") || "ninguém"}</p>
+    const service = allLines(t).filter(isOpen).map(l => `<tr><td>${esc(l.guestName)}</td><td>${l.quantity}× ${esc(l.name)}</td>
+      <td>${status(l)}</td><td>${l.served < l.quantity ? button("serveLine", "Servir", `data-id="${l.id}"`) : ""}
+      ${onTable(l) ? button("loseLine", "Perdeu", `data-id="${l.id}"`) : ""}</td></tr>`).join("");
+    return `${service ? `<h3>Servir e consumo</h3><div>${button("serveAll", "Servir tudo")}</div><table>${service}</table>` : ""}${pending}<p>Presentes: ${t.guests.map(g => `${esc(g.name)} ${button("kick", "Retirar", `data-id="${g.actorUuid}"`)}`).join(" · ") || "ninguém"}</p>
       <h3>Comandas abertas — ${formatCopper(total(t.tab))}</h3><table>${tabs}</table>
       <div>${t.tab.length ? button("closeTab", "Fechar conta") : ""}</div>
       <details><summary>Caixa: ${formatCopper(t.cash)} · livro-caixa</summary>${ledger || "<p>Nenhum pagamento.</p>"}</details>

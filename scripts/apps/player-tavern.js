@@ -3,6 +3,7 @@ import { request } from "../services/network.js";
 import { effectivePrice, CATEGORIES } from "../logic/tavern-model.js";
 import { formatCopper } from "../logic/money.js";
 import { total } from "../logic/tab.js";
+import { allLines, isOpen, onTable, status } from "../logic/consumption.js";
 
 const { ApplicationV2 } = foundry.applications.api;
 const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
@@ -23,6 +24,9 @@ export class PlayerTavern extends ApplicationV2 {
         const quantity = Number(target.closest("tr").querySelector("input").value);
         return this.send({ action: "order", lineId: foundry.utils.randomID(),
           kind: target.dataset.kind, refId: target.dataset.id, quantity });
+      },
+      consume(event, target) {
+        return this.send({ action: "consume", lineId: target.dataset.id, expected: Number(target.dataset.consumed) });
       },
       cancel(event, target) { return this.send({ action: "cancel", lineId: target.dataset.id }); }
     }
@@ -58,7 +62,7 @@ export class PlayerTavern extends ApplicationV2 {
       .map(l => row("lodging", l.rest, "🛏️", `Descanso ${REST[l.rest]}`, l.priceCopper, "por noite", null)).join("");
     const mine = t.tab.filter(l => l.guestActorUuid === this.actorUuid);
     const lines = mine.map(l => `<tr><td>${l.quantity}×</td><td>${esc(l.name)}</td><td>${formatCopper(l.quantity * l.unitPriceCopper)}</td>
-      <td>${button("cancel", "✕", `data-id="${l.id}"`)}</td></tr>`).join("");
+      <td>${l.served ? "" : button("cancel", "✕", `data-id="${l.id}"`)}</td></tr>`).join("");
     const own = l => l.guestActorUuid === this.actorUuid;
     const processing = t.payments.some(p => p.lines.some(own)) ? "<p><em>Há um pagamento em processamento.</em></p>" : "";
     const paidByMe = e => e.shares.find(s => s.actorUuid === this.actorUuid);
@@ -70,12 +74,15 @@ export class PlayerTavern extends ApplicationV2 {
         Meu consumo: ${formatCopper(total(lines))} · <strong>Eu paguei: ${formatCopper(paidByMe(e)?.amount ?? 0)}</strong><br>
         <small>Pagamento da conta: ${payers}</small></li>`;
     }).join("");
+    const table = allLines(t).filter(l => own(l) && isOpen(l)).map(l => `<tr><td></td><td>${esc(l.name)}</td>
+      <td>${status(l)}</td><td>${inside && onTable(l) ? button("consume", "Consumir", `data-id="${l.id}" data-consumed="${l.consumed}"`) : ""}</td></tr>`).join("");
     return `<section>
       <div><select name="tavernId">${options(taverns.map(x => [x.id, x.tavern.name]), this.tavernId)}</select>
         <select name="actorUuid">${options(actors.map(a => [a.uuid, a.name]), this.actorUuid)}</select>
         ${inside ? button("leave", "Sair") : t.open ? button("enter", "Entrar") : "<em>Fechada</em>"}</div>
       ${t.img ? `<img class="tv-banner" src="${esc(t.img)}">` : ""}
       <h2>${esc(t.name)}</h2><p>${t.host ? `Anfitrião: ${esc(t.host)}<br>` : ""}${t.hours ? `Horário: ${esc(t.hours)}<br>` : ""}${esc(t.description)}</p>
+      ${table ? `<h3>Na mesa</h3><table>${table}</table>` : ""}
       <h3>Cardápio</h3>${menu}
       ${lodging ? `<h3>Hospedagem</h3><table>${lodging}</table>` : ""}
       <h3>Minha comanda (aguardando pagamento)</h3><table>${lines || "<tr><td>Nada pedido.</td></tr>"}</table>
