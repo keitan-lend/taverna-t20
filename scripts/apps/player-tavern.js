@@ -39,7 +39,8 @@ export class PlayerTavern extends ApplicationV2 {
 
   async _renderHTML() {
     const actors = game.actors.filter(a => a.type === "character" && a.isOwner);
-    const taverns = Store.list().filter(({ tavern }) => tavern.open || tavern.tab.some(l => actors.some(a => a.uuid === l.guestActorUuid)));
+    const taverns = Store.list().filter(({ tavern }) => tavern.open
+      || [...tavern.tab, ...tavern.payments.flatMap(p => p.lines)].some(l => actors.some(a => a.uuid === l.guestActorUuid)));
     if (!actors.length) return "<section><p>Você não tem personagem.</p></section>";
     if (!taverns.length) return "<section><p>Nenhuma taverna aberta.</p></section>";
     if (!taverns.some(t => t.id === this.tavernId)) this.tavernId = taverns[0].id;
@@ -56,6 +57,10 @@ export class PlayerTavern extends ApplicationV2 {
     const mine = t.tab.filter(l => l.guestActorUuid === this.actorUuid);
     const lines = mine.map(l => `<tr><td>${l.quantity}×</td><td>${esc(l.name)}</td><td>${formatCopper(l.quantity * l.unitPriceCopper)}</td>
       <td>${button("cancel", "✕", `data-id="${l.id}"`)}</td></tr>`).join("");
+    const own = l => l.guestActorUuid === this.actorUuid;
+    const processing = t.payments.some(p => p.lines.some(own)) ? "<p><em>Há um pagamento em processamento.</em></p>" : "";
+    const paid = t.ledger.filter(e => e.lines.some(own)).slice(-5).reverse()
+      .map(e => `<li>Pago: ${e.lines.filter(own).map(l => `${l.quantity}× ${esc(l.name)}`).join(", ")}</li>`).join("");
     return `<section>
       <div><select name="tavernId">${options(taverns.map(x => [x.id, x.tavern.name]), this.tavernId)}</select>
         <select name="actorUuid">${options(actors.map(a => [a.uuid, a.name]), this.actorUuid)}</select>
@@ -65,7 +70,7 @@ export class PlayerTavern extends ApplicationV2 {
       <h3>Cardápio</h3><table>${menu}</table>
       ${lodging ? `<h3>Hospedagem</h3><table>${lodging}</table>` : ""}
       <h3>Minha comanda (aguardando pagamento)</h3><table>${lines || "<tr><td>Nada pedido.</td></tr>"}</table>
-      <p><strong>Total: ${formatCopper(total(mine))}</strong></p></section>`;
+      <p><strong>Total: ${formatCopper(total(mine))}</strong></p>${processing}<ul>${paid}</ul></section>`;
   }
 
   _replaceHTML(result, content) {

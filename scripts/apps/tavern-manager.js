@@ -3,6 +3,8 @@ import { applyField, effectivePrice } from "../logic/tavern-model.js";
 import { formatCopper } from "../logic/money.js";
 import { removeLine } from "../logic/order.js";
 import { total } from "../logic/tab.js";
+import { paymentService } from "../services/payment-service.js";
+import * as adapter from "../integration/tormenta20/adapter.js";
 import { pickProducts } from "./catalog-picker.js";
 
 const { ApplicationV2, DialogV2 } = foundry.applications.api;
@@ -11,6 +13,30 @@ const REST = { ruim: "Ruim", normal: "Normal", confortavel: "Confortável", luxu
 const button = (action, label, extra = "") => `<button type="button" data-action="${action}" ${extra}>${label}</button>`;
 const input = (path, value, attrs = 'type="text"') => `<input ${attrs} data-field="${path}" value="${esc(value)}">`;
 const check = (path, on) => `<input type="checkbox" data-field="${path}" ${on ? "checked" : ""}>`;
+
+const payments = paymentService({ store: Store, adapter, findActor: uuid => fromUuid(uuid),
+  warn: message => ui.notifications.warn(message) });
+
+/** Asks which tab to close and who pays. */
+async function askPayment(tavern) {
+  const guests = new Map(tavern.tab.map(l => [l.guestActorUuid, l.guestName]));
+  const sum = uuid => formatCopper(total(tavern.tab.filter(l => !uuid || l.guestActorUuid === uuid)));
+  const tabs = [`<option value="">Todas as comandas — ${sum()}</option>`,
+    ...[...guests].map(([uuid, name]) => `<option value="${uuid}">${esc(name)} — ${sum(uuid)}</option>`)].join("");
+  const actors = adapter.getPlayerCharacters().map(a => `<label style="display:block">
+    <input type="checkbox" name="payer" value="${a.uuid}" data-name="${esc(a.name)}">
+    ${esc(a.name)} (tem ${formatCopper(adapter.getActorWealth(a))})</label>`).join("");
+  return DialogV2.wait({
+    window: { title: "Fechar conta" },
+    content: `<label>Comanda <select name="guest">${tabs}</select></label>
+      <p>Quem paga (marcando vários, divide em partes iguais):</p>${actors}`,
+    buttons: [{ action: "pay", label: "Cobrar", default: true, callback: (event, button) => ({
+      guestUuid: button.form.querySelector("[name=guest]").value || null,
+      payers: [...button.form.querySelectorAll("[name=payer]:checked")].map(i => ({ actorUuid: i.value, name: i.dataset.name }))
+    }) }],
+    rejectClose: false
+  });
+}
 
 export class TavernManager extends ApplicationV2 {
   static DEFAULT_OPTIONS = {
@@ -23,7 +49,7 @@ export class TavernManager extends ApplicationV2 {
       async create() { this.selected = await Store.create(); this.render(); },
       async duplicate() { this.selected = await Store.duplicate(this.selected); this.render(); },
       async remove() {
-        if (Store.get(this.selected).tab.length) return ui.notifications.warn("Há comandas abertas nesta taverna.");
+        if (Store.get(this.selected).tab.length || Store.get(this.selected).payments.length) return ui.notifications.warn("Há comandas abertas nesta taverna.");
         if (!await DialogV2.confirm({ window: { title: "Excluir taverna" }, content: "<p>Excluir esta taverna?</p>" })) return;
         await Store.remove(this.selected);
         this.selected = null;
@@ -45,6 +71,19 @@ export class TavernManager extends ApplicationV2 {
       async cancelLine(event, target) {
         await this.save(this.selected, t => removeLine(t, target.dataset.id));
       },
+      async closeTab() {
+        const id = this.selected;
+        const choice = await askPayment(Store.get(id));
+        if (choice?.payers) await this.attempt(() => payments.pay(id, { ...choice, id: foundry.utils.randomID() }));
+      },
+      async resumePayment(event, target) {
+        const id = this.selected;
+        await this.attempt(() => payments.resume(id, target.dataset.id));
+      },
+      async abortPayment(event, target) {
+        const id = this.selected;
+        await this.attempt(() => payments.abort(id, target.dataset.id));
+      },
       pickImage() {
         const id = this.selected;
         new foundry.applications.apps.FilePicker.implementation({
@@ -55,6 +94,13 @@ export class TavernManager extends ApplicationV2 {
   };
 
   selected = null;
+
+  async attempt(work) {
+    if (!game.user.isActiveGM) return ui.notifications.warn("Apenas o mestre ativo fecha contas.");
+    try { await work(); }
+    catch (error) { ui.notifications.error(error.message); }
+    this.render();
+  }
 
   async save(id, change) {
     await Store.update(id, change);
@@ -86,8 +132,16 @@ export class TavernManager extends ApplicationV2 {
       <td><small>${formatCopper(effectivePrice(t, l.priceCopper))} por noite</small></td></tr>`).join("");
     const tabs = t.tab.map(l => `<tr><td>${esc(l.guestName)}</td><td>${l.quantity}× ${esc(l.name)}</td>
       <td>${formatCopper(l.quantity * l.unitPriceCopper)}</td><td>${button("cancelLine", "✕", `data-id="${l.id}"`)}</td></tr>`).join("");
-    return `<p>Presentes: ${t.guests.map(g => esc(g.name)).join(", ") || "ninguém"}</p>
+    const pending = t.payments.map(p => `<p>⚠️ Pagamento incompleto de ${formatCopper(p.total)}
+      (${p.shares.map(s => esc(s.name)).join(", ")}) ${button("resumePayment", "Retomar", `data-id="${p.id}"`)}
+      ${button("abortPayment", "Cancelar e estornar", `data-id="${p.id}"`)}</p>`).join("");
+    const ledger = t.ledger.slice(-20).reverse().map(e => `<tr><td>${new Date(e.date).toLocaleString("pt-BR")}</td>
+      <td>${e.shares.map(s => `${esc(s.name)}: ${formatCopper(s.amount)}`).join(", ")}</td>
+      <td>${e.lines.map(l => `${l.quantity}× ${esc(l.name)}`).join(", ")}</td><td>${formatCopper(e.total)}</td></tr>`).join("");
+    return `${pending}<p>Presentes: ${t.guests.map(g => esc(g.name)).join(", ") || "ninguém"}</p>
       <h3>Comandas abertas — ${formatCopper(total(t.tab))}</h3><table>${tabs}</table>
+      <div>${t.tab.length ? button("closeTab", "Fechar conta") : ""}</div>
+      <details><summary>Caixa: ${formatCopper(t.cash)} · livro-caixa</summary><table>${ledger}</table></details>
       <label>Nome ${input("name", t.name)}</label>
       <label>Anfitrião ${input("host", t.host)}</label>
       <label>Imagem ${input("img", t.img)} ${button("pickImage", "Escolher")}</label>

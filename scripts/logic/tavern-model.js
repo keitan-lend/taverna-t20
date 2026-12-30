@@ -15,7 +15,7 @@ export function normalize(data = {}) {
     lodging: Object.keys(REST_TYPES).map(rest => ({
       rest, enabled: false, priceCopper: 0, ...data.lodging?.find(l => l.rest === rest)
     })),
-    guests: data.guests ?? [], tab: data.tab ?? [], ledger: data.ledger ?? []
+    guests: data.guests ?? [], tab: data.tab ?? [], ledger: data.ledger ?? [], payments: data.payments ?? []
   };
 }
 

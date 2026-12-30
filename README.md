@@ -2,16 +2,16 @@
 
 Módulo para Foundry V14 e Tormenta20 1.6.7. Sem dependência de outros módulos.
 
-**Versão 0.3.0: telas do mestre e do jogador, com comanda. Falta o pagamento.**
+**Versão 0.4.0: comanda completa, com pagamento, entrega, caixa e livro-caixa.**
 
 ## Atualizar (repositório já publicado)
 Copie os arquivos novos sobre a pasta do projeto e rode:
 
     git add .
-    git commit -m "Tela do jogador e comanda"
+    git commit -m "Pagamento e entrega"
     git push
-    git tag v0.3.0
-    git push origin v0.3.0
+    git tag v0.4.0
+    git push origin v0.4.0
 
 No Foundry, use Atualizar na lista de módulos. A tela abre pelo botão Tavernas na aba de Diários.
 

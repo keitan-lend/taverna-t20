@@ -48,3 +48,28 @@ test("orders reserve stock, freeze price, ignore repeats and give stock back", (
   assert.equal(t.tab[0].unitPriceCopper, 10);
   assert.equal(removeLine(t, "l1").menu[0].stock, 2);
 });
+
+import { paymentService } from "../scripts/services/payment-service.js";
+
+test("splits, resumes after a failed delivery, never charges or books twice", async () => {
+  let tavern = normalize({ tab: [{ id: "l1", guestActorUuid: "A", name: "Poção", quantity: 1, unitPriceCopper: 101,
+    deliveryMode: "inventory", itemSnapshot: {} }] });
+  const store = { get: () => structuredClone(tavern), update: async (id, fn) => { tavern = fn(structuredClone(tavern)); } };
+  const paid = new Map(); let failures = 1, delivered = 0;
+  const adapter = {
+    getActorWealth: () => 1000,
+    applyDebit: async (actor, amount) => paid.has(actor) ? "already-paid" : (paid.set(actor, amount), "paid"),
+    deliverItem: async () => { if (failures--) throw new Error("falhou"); delivered++; }
+  };
+  const service = paymentService({ store, adapter, findActor: async uuid => uuid });
+  const payers = [{ actorUuid: "A", name: "A" }, { actorUuid: "B", name: "B" }];
+  await assert.rejects(service.pay("t", { id: "p1", payers }));
+  assert.equal(tavern.payments.length, 1);
+  assert.equal(tavern.cash, 0);
+  await service.resume("t", "p1");
+  await service.resume("t", "p1");
+  assert.deepEqual([...paid.values()], [51, 50]);
+  assert.equal(delivered, 1);
+  assert.equal(tavern.cash, 101);
+  assert.equal(tavern.ledger.length, 1);
+});
