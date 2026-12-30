@@ -11,3 +11,4 @@
 .tv-pick { display: flex; align-items: center; gap: 6px; }
 .tv-pick[hidden] { display: none; }
 .tv-pick span { flex: 1; }
+.tv-player td input { width: 56px; } .tv-player .tv-banner { max-height: 160px; object-fit: cover; }

@@ -33,3 +33,18 @@ test("tavern fields, lodging prices and modifier", () => {
   assert.equal(t.menu[0].stock, 3);
   assert.equal(effectivePrice(t, 100), 110);
 });
+
+import { addLine, removeLine } from "../scripts/logic/order.js";
+
+test("orders reserve stock, freeze price, ignore repeats and give stock back", () => {
+  const base = normalize({ open: true, guests: [{ actorUuid: "A" }],
+    menu: [{ id: "m", name: "Cerveja", priceCopper: 10, stock: 2, deliveryMode: "none" }] });
+  const order = { lineId: "l1", actorUuid: "A", kind: "item", refId: "m", quantity: 2 };
+  const t = addLine(base, order);
+  assert.equal(t.menu[0].stock, 0);
+  assert.equal(addLine(t, order).tab.length, 1);
+  assert.throws(() => addLine(t, { ...order, lineId: "l2", quantity: 1 }));
+  t.menu[0].priceCopper = 99;
+  assert.equal(t.tab[0].unitPriceCopper, 10);
+  assert.equal(removeLine(t, "l1").menu[0].stock, 2);
+});

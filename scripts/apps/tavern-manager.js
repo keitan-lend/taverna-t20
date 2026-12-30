@@ -1,6 +1,8 @@
 import * as Store from "../services/tavern-store.js";
 import { applyField, effectivePrice } from "../logic/tavern-model.js";
 import { formatCopper } from "../logic/money.js";
+import { removeLine } from "../logic/order.js";
+import { total } from "../logic/tab.js";
 import { pickProducts } from "./catalog-picker.js";
 
 const { ApplicationV2, DialogV2 } = foundry.applications.api;
@@ -21,6 +23,7 @@ export class TavernManager extends ApplicationV2 {
       async create() { this.selected = await Store.create(); this.render(); },
       async duplicate() { this.selected = await Store.duplicate(this.selected); this.render(); },
       async remove() {
+        if (Store.get(this.selected).tab.length) return ui.notifications.warn("Há comandas abertas nesta taverna.");
         if (!await DialogV2.confirm({ window: { title: "Excluir taverna" }, content: "<p>Excluir esta taverna?</p>" })) return;
         await Store.remove(this.selected);
         this.selected = null;
@@ -38,6 +41,9 @@ export class TavernManager extends ApplicationV2 {
       },
       async removeProduct(event, target) {
         await this.save(this.selected, t => ({ ...t, menu: t.menu.filter(m => m.id !== target.dataset.id) }));
+      },
+      async cancelLine(event, target) {
+        await this.save(this.selected, t => removeLine(t, target.dataset.id));
       },
       pickImage() {
         const id = this.selected;
@@ -78,7 +84,11 @@ export class TavernManager extends ApplicationV2 {
     const lodging = t.lodging.map(l => `<tr><td>${check(`lodging.${l.rest}.enabled`, l.enabled)} ${REST[l.rest]}</td>
       <td>${input(`lodging.${l.rest}.price`, l.priceCopper / 10, 'type="number" min="0" step="0.1"')}</td>
       <td><small>${formatCopper(effectivePrice(t, l.priceCopper))} por noite</small></td></tr>`).join("");
-    return `<label>Nome ${input("name", t.name)}</label>
+    const tabs = t.tab.map(l => `<tr><td>${esc(l.guestName)}</td><td>${l.quantity}× ${esc(l.name)}</td>
+      <td>${formatCopper(l.quantity * l.unitPriceCopper)}</td><td>${button("cancelLine", "✕", `data-id="${l.id}"`)}</td></tr>`).join("");
+    return `<p>Presentes: ${t.guests.map(g => esc(g.name)).join(", ") || "ninguém"}</p>
+      <h3>Comandas abertas — ${formatCopper(total(t.tab))}</h3><table>${tabs}</table>
+      <label>Nome ${input("name", t.name)}</label>
       <label>Anfitrião ${input("host", t.host)}</label>
       <label>Imagem ${input("img", t.img)} ${button("pickImage", "Escolher")}</label>
       <label>Descrição <textarea data-field="description" rows="3">${esc(t.description)}</textarea></label>

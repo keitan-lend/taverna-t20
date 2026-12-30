@@ -1,0 +1,22 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test
+      - run: |
+          VERSION="${GITHUB_REF_NAME#v}" node -e '
+            const fs = require("fs"), m = JSON.parse(fs.readFileSync("module.json"));
+            m.version = process.env.VERSION;
+            m.download = `${m.url}/releases/download/v${m.version}/module.zip`;
+            fs.writeFileSync("module.json", JSON.stringify(m, null, 2));'
+          zip -r module.zip module.json scripts styles lang README.md
+      - run: gh release create "$GITHUB_REF_NAME" module.json module.zip --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
