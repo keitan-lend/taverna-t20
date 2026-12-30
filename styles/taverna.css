@@ -19,3 +19,4 @@
 .tv-player td:first-child { width: 36px; }
 .tv-player td:nth-child(3) { width: 90px; }
 .tv-player td:last-child { width: 130px; white-space: nowrap; }
+.tv-entry { margin-bottom: 10px; } .tv-entry td { vertical-align: top; }

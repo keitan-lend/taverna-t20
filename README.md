@@ -2,16 +2,16 @@
 
 Módulo para Foundry V14 e Tormenta20 1.6.7. Sem dependência de outros módulos.
 
-**Versão 0.5.0: preços base de estadia, conta igual ou individual, retirada de personagens, horário e categorias.**
+**Versão 0.6.0: livro-caixa com o consumo separado por personagem.**
 
 ## Atualizar (repositório já publicado)
 Copie os arquivos novos sobre a pasta do projeto e rode:
 
     git add .
-    git commit -m "Ajustes 0.5.0"
+    git commit -m "Consumo por personagem"
     git push
-    git tag v0.5.0
-    git push origin v0.5.0
+    git tag v0.6.0
+    git push origin v0.6.0
 
 No Foundry, use Atualizar na lista de módulos. A tela abre pelo botão Tavernas na aba de Diários.
 

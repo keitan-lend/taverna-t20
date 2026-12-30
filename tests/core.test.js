@@ -87,3 +87,11 @@ test("base lodging prices and individual split", () => {
   const p = startPayment(t, { id: "x", mode: "individual" }).payments[0];
   assert.deepEqual(p.shares.map(s => s.amount), [10, 40]);
 });
+
+import { consumptionByGuest } from "../scripts/logic/payment.js";
+
+test("ledger groups consumption by character, not by payer", () => {
+  const line = (g, quantity) => ({ guestActorUuid: g, guestName: g, quantity, unitPriceCopper: 5 });
+  const result = consumptionByGuest({ lines: [line("A", 1), line("B", 2), line("A", 3)] });
+  assert.deepEqual(result.map(g => [g.name, g.lines.length, g.total]), [["A", 2, 20], ["B", 1, 10]]);
+});

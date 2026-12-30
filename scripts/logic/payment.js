@@ -23,6 +23,18 @@ export function startPayment(tavern, { id, guestUuid = null, payers = [], mode =
   return next;
 }
 
+/** What each character actually consumed in a booked payment, whoever paid. */
+export function consumptionByGuest(entry) {
+  const guests = new Map();
+  for (const l of entry.lines) {
+    const g = guests.get(l.guestActorUuid) ?? { actorUuid: l.guestActorUuid, name: l.guestName, lines: [], total: 0 };
+    g.lines.push(l);
+    g.total += l.quantity * l.unitPriceCopper;
+    guests.set(l.guestActorUuid, g);
+  }
+  return [...guests.values()];
+}
+
 export function finishPayment(tavern, id, date) {
   const next = structuredClone(tavern);
   const payment = next.payments.find(p => p.id === id);
@@ -30,7 +42,8 @@ export function finishPayment(tavern, id, date) {
   next.payments = next.payments.filter(p => p.id !== id);
   next.cash += payment.total;
   next.ledger.push({ id, date, total: payment.total, shares: payment.shares,
-    lines: payment.lines.map(({ itemSnapshot, ...line }) => line) });
+    lines: payment.lines.map(({ itemSnapshot, ...line }) =>
+      ({ ...line, itemUuid: itemSnapshot?.flags?.["taverna-t20"]?.sourceUuid ?? null })) });
   return next;
 }
 

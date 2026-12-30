@@ -2,7 +2,7 @@
   "id": "taverna-t20",
   "title": "Taverna T20",
   "description": "Tavernas e hospedagens para Tormenta20: comanda única, débito na ficha e entrega de itens.",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "authors": [{ "name": "keitan-lend", "url": "https://github.com/keitan-lend" }],
   "compatibility": { "minimum": "14", "maximum": "14" },
   "relationships": { "systems": [{ "id": "tormenta20", "type": "system", "compatibility": { "minimum": "1.6.7" } }] },
@@ -12,5 +12,5 @@
   "socket": true,
   "url": "https://github.com/keitan-lend/taverna-t20",
   "manifest": "https://github.com/keitan-lend/taverna-t20/releases/latest/download/module.json",
-  "download": "https://github.com/keitan-lend/taverna-t20/releases/download/v0.5.0/module.zip"
+  "download": "https://github.com/keitan-lend/taverna-t20/releases/download/v0.6.0/module.zip"
 }

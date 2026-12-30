@@ -3,6 +3,7 @@ import { applyField, effectivePrice, CATEGORIES } from "../logic/tavern-model.js
 import { formatCopper } from "../logic/money.js";
 import { removeLine } from "../logic/order.js";
 import { total } from "../logic/tab.js";
+import { consumptionByGuest } from "../logic/payment.js";
 import { paymentService } from "../services/payment-service.js";
 import * as adapter from "../integration/tormenta20/adapter.js";
 import { pickProducts } from "./catalog-picker.js";
@@ -147,13 +148,17 @@ export class TavernManager extends ApplicationV2 {
     const pending = t.payments.map(p => `<p>⚠️ Pagamento incompleto de ${formatCopper(p.total)}
       (${p.shares.map(s => esc(s.name)).join(", ")}) ${button("resumePayment", "Retomar", `data-id="${p.id}"`)}
       ${button("abortPayment", "Cancelar e estornar", `data-id="${p.id}"`)}</p>`).join("");
-    const ledger = t.ledger.slice(-20).reverse().map(e => `<tr><td>${new Date(e.date).toLocaleString("pt-BR")}</td>
-      <td>${e.shares.map(s => `${esc(s.name)}: ${formatCopper(s.amount)}`).join(", ")}</td>
-      <td>${e.lines.map(l => `${l.quantity}× ${esc(l.name)}`).join(", ")}</td><td>${formatCopper(e.total)}</td></tr>`).join("");
+    const ledger = t.ledger.slice(-20).reverse().map(e => `<article class="tv-entry">
+      <strong>${new Date(e.date).toLocaleString("pt-BR")} — ${formatCopper(e.total)}</strong>
+      <table><tr><th>Quem consumiu</th><th>Itens</th><th>Consumo</th></tr>${consumptionByGuest(e).map(g => `<tr>
+        <td>${esc(g.name)}</td>
+        <td>${g.lines.map(l => `${l.quantity}× ${esc(l.name)}`).join("<br>")}</td>
+        <td>${formatCopper(g.total)}</td></tr>`).join("")}</table>
+      <small>Quem pagou: ${e.shares.map(s => `${esc(s.name)} ${formatCopper(s.amount)}`).join(", ")}</small></article>`).join("");
     return `${pending}<p>Presentes: ${t.guests.map(g => `${esc(g.name)} ${button("kick", "Retirar", `data-id="${g.actorUuid}"`)}`).join(" · ") || "ninguém"}</p>
       <h3>Comandas abertas — ${formatCopper(total(t.tab))}</h3><table>${tabs}</table>
       <div>${t.tab.length ? button("closeTab", "Fechar conta") : ""}</div>
-      <details><summary>Caixa: ${formatCopper(t.cash)} · livro-caixa</summary><table>${ledger}</table></details>
+      <details><summary>Caixa: ${formatCopper(t.cash)} · livro-caixa</summary>${ledger || "<p>Nenhum pagamento.</p>"}</details>
       <label>Nome ${input("name", t.name)}</label>
       <label>Anfitrião ${input("host", t.host)}</label>
       <label>Horário ${input("hours", t.hours)}</label>
