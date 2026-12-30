@@ -4,7 +4,7 @@ import { formatCopper } from "../logic/money.js";
 import { removeLine } from "../logic/order.js";
 import { total } from "../logic/tab.js";
 import { allLines, isOpen, isTracked, onTable, status, serve, lose } from "../logic/consumption.js";
-import { consumptionByGuest } from "../logic/payment.js";
+import { consumptionByGuest, removeEntry } from "../logic/payment.js";
 import { paymentService } from "../services/payment-service.js";
 import * as adapter from "../integration/tormenta20/adapter.js";
 import { pickProducts } from "./catalog-picker.js";
@@ -91,6 +91,20 @@ export class TavernManager extends ApplicationV2 {
         await this.save(this.selected, t => allLines(t).filter(l => isOpen(l) && l.served < l.quantity)
           .reduce((next, l) => serve(next, l.id), t));
       },
+      async deleteEntry(event, target) {
+        const id = this.selected;
+        const choice = await DialogV2.wait({
+          window: { title: "Apagar registro" },
+          content: `<p>Apagar este registro do livro-caixa? Ninguém é reembolsado, os itens entregues ficam nas fichas
+            e o que ainda estava na mesa deixa de aparecer.</p>
+            <label><input type="checkbox" name="fromCash"> Retirar o valor também do caixa</label>`,
+          buttons: [{ action: "delete", label: "Apagar", callback: (e, button) => ({ fromCash: button.form.querySelector("[name=fromCash]").checked }) },
+            { action: "cancel", label: "Cancelar", default: true }],
+          rejectClose: false
+        });
+        if (choice?.fromCash === undefined) return;
+        await this.save(id, t => removeEntry(t, target.dataset.id, choice.fromCash));
+      },
       async kick(event, target) {
         await this.save(this.selected, t => ({ ...t, guests: t.guests.filter(g => g.actorUuid !== target.dataset.id) }));
       },
@@ -165,7 +179,8 @@ export class TavernManager extends ApplicationV2 {
         <td>${esc(g.name)}</td>
         <td>${g.lines.map(l => `${l.quantity}× ${esc(l.name)}${isTracked(l) ? ` <small>(${status(l)})</small>` : ""}`).join("<br>")}</td>
         <td>${formatCopper(g.total)}</td></tr>`).join("")}</table>
-      <small>Quem pagou: ${e.shares.map(s => `${esc(s.name)} ${formatCopper(s.amount)}`).join(", ")}</small></article>`).join("");
+      <small>Quem pagou: ${e.shares.map(s => `${esc(s.name)} ${formatCopper(s.amount)}`).join(", ")}</small>
+      <div>${button("deleteEntry", "Apagar registro", `data-id="${e.id}"`)}</div></article>`).join("");
     const service = allLines(t).filter(isOpen).map(l => `<tr><td>${esc(l.guestName)}</td><td>${l.quantity}× ${esc(l.name)}</td>
       <td>${status(l)}</td><td>${l.served < l.quantity ? button("serveLine", "Servir", `data-id="${l.id}"`) : ""}
       ${onTable(l) ? button("loseLine", "Perdeu", `data-id="${l.id}"`) : ""}</td></tr>`).join("");

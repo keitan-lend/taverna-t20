@@ -2,7 +2,7 @@
 
 Módulo para Foundry V14 e Tormenta20 1.6.7. Sem dependência de outros módulos.
 
-**Versão 0.7.0: servir e consumir na taverna.**
+**Versão 0.8.0: exclusão de registros do livro-caixa.**
 
 ## Publicar (o repositório precisa ser público)
 
@@ -13,8 +13,8 @@ Crie o repositório vazio `taverna-t20` em github.com/keitan-lend e, nesta pasta
     git commit -m "Base do Taverna T20"
     git remote add origin https://github.com/keitan-lend/taverna-t20.git
     git push -u origin main
-    git tag v0.7.0
-    git push origin v0.7.0
+    git tag v0.8.0
+    git push origin v0.8.0
 
 A tag dispara o workflow que cria a release. Depois, no Foundry: Add-on Modules > Install Module > Manifest URL:
 

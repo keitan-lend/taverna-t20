@@ -47,6 +47,16 @@ export function finishPayment(tavern, id, date) {
   return next;
 }
 
+/** Removes a ledger record. Never refunds; the cash only changes if asked. */
+export function removeEntry(tavern, id, fromCash = false) {
+  const next = structuredClone(tavern);
+  const entry = next.ledger.find(e => e.id === id);
+  if (!entry) return next;
+  next.ledger = next.ledger.filter(e => e.id !== id);
+  if (fromCash) next.cash = Math.max(0, next.cash - entry.total);
+  return next;
+}
+
 export function abortPayment(tavern, id) {
   const next = structuredClone(tavern);
   const payment = next.payments.find(p => p.id === id);

@@ -111,3 +111,11 @@ test("serve, consume once per click, lose the rest, still charged", () => {
   const paid = startPayment(t, { id: "p", mode: "individual" });
   assert.equal(allLines(paid).length, 1);
 });
+
+import { removeEntry } from "../scripts/logic/payment.js";
+
+test("deleting a ledger record only touches cash when asked", () => {
+  const t = normalize({ cash: 30, ledger: [{ id: "a", total: 10 }, { id: "b", total: 20 }] });
+  assert.deepEqual([removeEntry(t, "a").cash, removeEntry(t, "a").ledger.length], [30, 1]);
+  assert.equal(removeEntry(t, "b", true).cash, 10);
+});
