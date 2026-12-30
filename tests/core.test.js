@@ -119,3 +119,19 @@ test("deleting a ledger record only touches cash when asked", () => {
   assert.deepEqual([removeEntry(t, "a").cash, removeEntry(t, "a").ledger.length], [30, 1]);
   assert.equal(removeEntry(t, "b", true).cash, 10);
 });
+
+import { freeRooms, release } from "../scripts/logic/rooms.js";
+
+test("rooms are limited per character until released, and cash can be edited", () => {
+  let t = normalize({ open: true, guests: [{ actorUuid: "A" }, { actorUuid: "B" }],
+    lodging: [{ rest: "normal", enabled: true, rooms: 1 }] });
+  const stay = (lineId, actorUuid) => ({ lineId, actorUuid, kind: "lodging", refId: "normal", quantity: 1 });
+  t = addLine(addLine(t, stay("1", "A")), stay("2", "A"));
+  assert.equal(freeRooms(t, "normal"), 0);
+  assert.throws(() => addLine(t, stay("3", "B")));
+  t = startPayment(t, { id: "p", mode: "individual" });
+  assert.equal(freeRooms(t, "normal"), 0);
+  assert.equal(freeRooms(release(t, "normal", "A"), "normal"), 1);
+  assert.equal(applyField(t, "cash", "12,5").cash, 125);
+  assert.equal(applyField(t, "lodging.normal.rooms", "").lodging[1].rooms, null);
+});

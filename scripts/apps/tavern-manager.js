@@ -1,6 +1,7 @@
 import * as Store from "../services/tavern-store.js";
 import { applyField, effectivePrice, CATEGORIES } from "../logic/tavern-model.js";
 import { formatCopper } from "../logic/money.js";
+import { occupants, freeRooms, release } from "../logic/rooms.js";
 import { removeLine } from "../logic/order.js";
 import { total } from "../logic/tab.js";
 import { allLines, isOpen, isTracked, onTable, status, serve, lose } from "../logic/consumption.js";
@@ -105,6 +106,9 @@ export class TavernManager extends ApplicationV2 {
         if (choice?.fromCash === undefined) return;
         await this.save(id, t => removeEntry(t, target.dataset.id, choice.fromCash));
       },
+      async freeRoom(event, target) {
+        await this.save(this.selected, t => release(t, target.dataset.rest, target.dataset.id));
+      },
       async kick(event, target) {
         await this.save(this.selected, t => ({ ...t, guests: t.guests.filter(g => g.actorUuid !== target.dataset.id) }));
       },
@@ -167,7 +171,10 @@ export class TavernManager extends ApplicationV2 {
       <td>${button("removeProduct", "✕", `data-id="${m.id}"`)}</td></tr>`).join("");
     const lodging = t.lodging.map(l => `<tr><td>${check(`lodging.${l.rest}.enabled`, l.enabled)} ${REST[l.rest]}</td>
       <td>${input(`lodging.${l.rest}.price`, l.priceCopper / 10, 'type="number" min="0" step="0.1"')}</td>
-      <td><small>${formatCopper(effectivePrice(t, l.priceCopper))} por noite</small></td></tr>`).join("");
+      <td><small>${formatCopper(effectivePrice(t, l.priceCopper))}</small></td>
+      <td>${input(`lodging.${l.rest}.rooms`, l.rooms ?? "", 'type="number" min="0" placeholder="∞"')}</td>
+      <td>${[...occupants(t, l.rest)].map(([uuid, name]) => `${esc(name)} ${button("freeRoom", "Liberar", `data-rest="${l.rest}" data-id="${uuid}"`)}`).join("<br>")}
+        ${l.rooms === null ? "" : `<small>${freeRooms(t, l.rest)} livre(s)</small>`}</td></tr>`).join("");
     const tabs = t.tab.map(l => `<tr><td>${esc(l.guestName)}</td><td>${l.quantity}× ${esc(l.name)}</td>
       <td>${formatCopper(l.quantity * l.unitPriceCopper)}</td><td>${button("cancelLine", "✕", `data-id="${l.id}"`)}</td></tr>`).join("");
     const pending = t.payments.map(p => `<p>⚠️ Pagamento incompleto de ${formatCopper(p.total)}
@@ -187,6 +194,7 @@ export class TavernManager extends ApplicationV2 {
     return `${service ? `<h3>Servir e consumo</h3><div>${button("serveAll", "Servir tudo")}</div><table>${service}</table>` : ""}${pending}<p>Presentes: ${t.guests.map(g => `${esc(g.name)} ${button("kick", "Retirar", `data-id="${g.actorUuid}"`)}`).join(" · ") || "ninguém"}</p>
       <h3>Comandas abertas — ${formatCopper(total(t.tab))}</h3><table>${tabs}</table>
       <div>${t.tab.length ? button("closeTab", "Fechar conta") : ""}</div>
+      <label>Caixa (T$) ${input("cash", t.cash / 10, 'type="number" min="0" step="0.1"')}</label>
       <details><summary>Caixa: ${formatCopper(t.cash)} · livro-caixa</summary>${ledger || "<p>Nenhum pagamento.</p>"}</details>
       <label>Nome ${input("name", t.name)}</label>
       <label>Anfitrião ${input("host", t.host)}</label>
@@ -198,7 +206,8 @@ export class TavernManager extends ApplicationV2 {
       <h3>Cardápio</h3>
       <table><tr><th></th><th>Produto</th><th>Categoria</th><th>Preço (T$)</th><th>Estoque</th><th>Entrega</th><th></th></tr>${menu}</table>
       <div>${button("addProducts", "Adicionar dos compêndios")}${button("addCustom", "Produto próprio")}</div>
-      <h3>Hospedagem (por noite)</h3><p><small>Apague o preço para voltar ao valor base.</small></p><table>${lodging}</table>
+      <h3>Hospedagem (por noite)</h3><p><small>Apague o preço para voltar ao valor base. Quartos em branco = sem limite.</small></p>
+      <table><tr><th>Descanso</th><th>Preço (T$)</th><th>Cobrado</th><th>Quartos</th><th>Ocupados por</th></tr>${lodging}</table>
       <div>${button("duplicate", "Duplicar")}${button("remove", "Excluir")}</div>`;
   }
 

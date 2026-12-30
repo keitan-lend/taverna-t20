@@ -3,6 +3,7 @@ import { request } from "../services/network.js";
 import { effectivePrice, CATEGORIES } from "../logic/tavern-model.js";
 import { formatCopper } from "../logic/money.js";
 import { total } from "../logic/tab.js";
+import { freeRooms, occupants } from "../logic/rooms.js";
 import { allLines, isOpen, onTable, status } from "../logic/consumption.js";
 
 const { ApplicationV2 } = foundry.applications.api;
@@ -59,7 +60,12 @@ export class PlayerTavern extends ApplicationV2 {
     const menu = CATEGORIES.map(c => [c, rowsOf(c)]).filter(([, rows]) => rows)
       .map(([c, rows]) => `<h4>${c}</h4><table>${rows}</table>`).join("");
     const lodging = t.lodging.filter(l => l.enabled)
-      .map(l => row("lodging", l.rest, "🛏️", `Descanso ${REST[l.rest]}`, l.priceCopper, "por noite", null)).join("");
+      .map(l => {
+        const free = freeRooms(t, l.rest);
+        const has = occupants(t, l.rest).has(this.actorUuid);
+        const note = has ? "por noite (quarto seu)" : free === null ? "por noite" : free ? `por noite (${free} livre(s))` : "(lotado)";
+        return row("lodging", l.rest, "🛏️", `Descanso ${REST[l.rest]}`, l.priceCopper, note, has || free !== 0 ? null : 0);
+      }).join("");
     const mine = t.tab.filter(l => l.guestActorUuid === this.actorUuid);
     const lines = mine.map(l => `<tr><td>${l.quantity}×</td><td>${esc(l.name)}</td><td>${formatCopper(l.quantity * l.unitPriceCopper)}</td>
       <td>${l.served ? "" : button("cancel", "✕", `data-id="${l.id}"`)}</td></tr>`).join("");
