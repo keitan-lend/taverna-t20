@@ -43,7 +43,8 @@ export function finishPayment(tavern, id, date) {
   next.cash += payment.total;
   next.ledger.push({ id, date, total: payment.total, shares: payment.shares,
     lines: payment.lines.map(({ itemSnapshot, ...line }) =>
-      ({ ...line, itemUuid: itemSnapshot?.flags?.["taverna-t20"]?.sourceUuid ?? null })) });
+      ({ ...line, itemUuid: itemSnapshot?.flags?.["taverna-t20"]?.sourceUuid ?? null,
+      ...(line.deliveryMode === "none" && itemSnapshot ? { itemSnapshot } : {}) })) });
   return next;
 }
 

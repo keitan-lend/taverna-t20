@@ -2,7 +2,7 @@
 
 Módulo para Foundry V14 e Tormenta20 1.6.7. Sem dependência de outros módulos.
 
-**Versão 0.9.0: limite de quartos e edição do caixa.**
+**Versão 0.10.0: efeito do item ao consumir.**
 
 ## Publicar (o repositório precisa ser público)
 
@@ -13,8 +13,8 @@ Crie o repositório vazio `taverna-t20` em github.com/keitan-lend e, nesta pasta
     git commit -m "Base do Taverna T20"
     git remote add origin https://github.com/keitan-lend/taverna-t20.git
     git push -u origin main
-    git tag v0.9.0
-    git push origin v0.9.0
+    git tag v0.10.0
+    git push origin v0.10.0
 
 A tag dispara o workflow que cria a release. Depois, no Foundry: Add-on Modules > Install Module > Manifest URL:
 
@@ -42,7 +42,8 @@ Abra pelo botão **Tavernas** na aba de Diários.
 - Editar o caixa, ver o consumo por personagem no livro-caixa e apagar registros.
 
 **Jogador**
-- Entrar e sair, pedir itens e hospedagem, consumir o que foi servido.
+- Entrar e sair, pedir itens e hospedagem.
+- Consumir o que foi servido: o item é usado pelo Tormenta20 como se saísse da ficha (diálogo e cartão no chat, onde se aplicam cura e efeitos). Produtos próprios não têm efeito.
 - Ver a comanda e o que pagou.
 
 ## Testes

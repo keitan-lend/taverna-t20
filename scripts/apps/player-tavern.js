@@ -1,4 +1,5 @@
 import * as Store from "../services/tavern-store.js";
+import { useItem } from "../integration/tormenta20/use.js";
 import { request } from "../services/network.js";
 import { effectivePrice, CATEGORIES } from "../logic/tavern-model.js";
 import { formatCopper } from "../logic/money.js";
@@ -26,15 +27,34 @@ export class PlayerTavern extends ApplicationV2 {
         return this.send({ action: "order", lineId: foundry.utils.randomID(),
           kind: target.dataset.kind, refId: target.dataset.id, quantity });
       },
-      consume(event, target) {
-        return this.send({ action: "consume", lineId: target.dataset.id, expected: Number(target.dataset.consumed) });
-      },
+      consume(event, target) { return this.consumeLine(target.dataset.id, Number(target.dataset.consumed)); },
       cancel(event, target) { return this.send({ action: "cancel", lineId: target.dataset.id }); }
     }
   };
 
   tavernId = null;
   actorUuid = null;
+
+  consuming = false;
+
+  /** Uses the item on the character first; only a completed use counts as consumed. */
+  async consumeLine(lineId, expected) {
+    if (this.consuming) return;
+    if (!game.users.activeGM) return ui.notifications.warn("Não há mestre conectado.");
+    this.consuming = true;
+    try {
+      const line = allLines(Store.get(this.tavernId)).find(l => l.id === lineId);
+      if (!line || line.consumed !== expected || onTable(line) < 1) return this.render();
+      const snapshot = line.itemSnapshot ?? (line.itemUuid ? (await fromUuid(line.itemUuid))?.toObject() : null);
+      if (snapshot && !await useItem(await fromUuid(this.actorUuid), snapshot)) return;
+      await this.send({ action: "consume", lineId, expected });
+    } catch (error) {
+      console.error("Taverna T20 |", error);
+      ui.notifications.error(`Não foi possível usar o item: ${error.message}`);
+    } finally {
+      this.consuming = false;
+    }
+  }
 
   async send(data) {
     try { await request({ ...data, tavernId: this.tavernId, actorUuid: this.actorUuid }); }
