@@ -40,7 +40,8 @@ export function effectivePrice(tavern, priceCopper) {
 export function applyField(tavern, path, value) {
   const next = structuredClone(tavern);
   const [root, key, field] = path.split(".");
-  if (root === "cash") {
+  if (root === "day") next.day = Math.max(0, Math.trunc(Number(value) || 0));
+  else if (root === "cash") {
     const text = String(value).trim().replace(",", ".");
     if (text !== "") next.cash = Math.max(0, silverToCopper(text));
   }

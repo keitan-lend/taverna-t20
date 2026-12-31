@@ -18,3 +18,9 @@ Mundo de teste, com o mestre e dois jogadores (A e B).
 - [ ] Consumir abre o uso do item e cancelar não consome.
 - [ ] Limite de quartos, liberar, editar caixa e apagar registro.
 - [ ] Dados continuam após reiniciar o Foundry.
+
+## 1.0.1
+- [ ] "Adicionar todos" traz só comidas e bebidas; alquímicos aparecem apenas no seletor.
+- [ ] Item sem origem aparece sem título de grupo.
+- [ ] Remover todos de uma categoria pede confirmação e mantém as outras.
+- [ ] Editar e zerar os dias passados.

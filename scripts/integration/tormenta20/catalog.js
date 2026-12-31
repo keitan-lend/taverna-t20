@@ -1,6 +1,7 @@
 import { silverToCopper } from "../../logic/money.js";
 
-const TYPES = new Set(["consumivel", "equipamento"]);
+// Food and drink are "food"; a few are registered as alchemical (or left without a type).
+const MENU_SUBTYPES = new Set(["food", "alchemy", ""]);
 
 /** Book named in the item, without the page number. */
 const bookOf = item => String(item.system?.source ?? "").replace(/[\s,;:(-]*(p|pg|pág|página)\.?\s*\d+.*$/i, "").trim();
@@ -9,8 +10,8 @@ const packageTitle = pack => pack.metadata.packageName === game.system.id ? game
 
 export async function listProducts() {
   const found = [];
-  const add = (item, uuid, source) => TYPES.has(item.type) && found.push({
-    uuid, source: bookOf(item) || source, name: item.name, img: item.img, type: item.type,
+  const add = (item, uuid, source) => item.type === "consumivel" && MENU_SUBTYPES.has(item.system?.tipo ?? "") && found.push({
+    uuid, source: bookOf(item), name: item.name, img: item.img, type: item.type,
     module: source, subtype: item.system?.tipo, price: Number(item.system?.preco) || 0
   });
   for (const pack of game.packs.filter(p => p.documentName === "Item")) {
@@ -33,5 +34,5 @@ export async function toMenuEntry(uuid) {
   };
 }
 
-/** What a tavern sells in bulk: consumables, except potions (an alchemist's goods). */
-export const isTavernGood = p => p.type === "consumivel" && p.subtype !== "potion";
+/** Imported in bulk: food and drink only. Alchemical ones are chosen by hand. */
+export const isTavernGood = p => p.type === "consumivel" && p.subtype === "food";

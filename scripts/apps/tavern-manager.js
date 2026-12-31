@@ -73,6 +73,15 @@ export class TavernManager extends ApplicationV2 {
         if (entries.length) await this.save(id, t => ({ ...t,
           menu: [...t.menu, ...entries.filter(e => !t.menu.some(m => m.itemUuid === e.itemUuid))] }));
       },
+      async removeCategory(event, target) {
+        const id = this.selected, category = target.dataset.category;
+        if (!await DialogV2.confirm({ window: { title: "Remover categoria" },
+          content: `<p>Remover do cardápio todos os produtos de ${esc(category)}?</p>` })) return;
+        await this.save(id, t => ({ ...t, menu: t.menu.filter(m => m.category !== category) }));
+      },
+      async resetDays() {
+        await this.save(this.selected, t => ({ ...t, day: 0, slept: [] }));
+      },
       async addAll() {
         const id = this.selected;
         const entries = await pickModules();
@@ -198,6 +207,7 @@ export class TavernManager extends ApplicationV2 {
     const open = key => `data-key="${key}" ${this.closed.has(key) ? "" : "open"}`;
     const menu = CATEGORIES.map(c => [c, t.menu.filter(m => m.category === c)]).filter(([, list]) => list.length)
       .map(([c, list]) => `<details ${open(c)}><summary>${c} (${list.length})</summary>
+        ${button("removeCategory", `Remover todos de ${c}`, `data-category="${c}"`)}
         <table><tr><th></th><th>Produto</th><th>Categoria</th><th>Preço (T$)</th><th>Estoque</th><th>Entrega</th><th></th></tr>
         ${list.map(rowOf).join("")}</table></details>`).join("");
     const lodging = t.lodging.map(l => `<tr><td>${check(`lodging.${l.rest}.enabled`, l.enabled)} ${REST[l.rest]}</td>
@@ -223,7 +233,7 @@ export class TavernManager extends ApplicationV2 {
       <td>${status(l)}</td><td>${l.served < l.quantity ? button("serveLine", "Servir", `data-id="${l.id}"`) : ""}
       ${onTable(l) ? button("loseLine", "Perdeu", `data-id="${l.id}"`) : ""}</td></tr>`).join("");
     const waiting = t.guests.filter(g => !t.slept.includes(g.actorUuid)).map(g => esc(g.name)).join(", ");
-    const day = `<p>Dias passados: ${t.day}${t.slept.length ? ` · falta passar a noite: ${waiting}` : ""} ${button("endDay", "Encerrar o dia")}</p>`;
+    const day = `<p>Dias passados: ${input("day", t.day, 'type="number" min="0" style="width:70px"')} ${button("resetDays", "Zerar")}${t.slept.length ? ` · falta passar a noite: ${waiting}` : ""} ${button("endDay", "Encerrar o dia")}</p>`;
     return `${day}${service ? `<h3>Servir e consumo</h3><div>${button("serveAll", "Servir tudo")}</div><table>${service}</table>` : ""}${pending}<p>Presentes: ${t.guests.map(g => `${esc(g.name)} ${button("kick", "Retirar", `data-id="${g.actorUuid}"`)}`).join(" · ") || "ninguém"}</p>
       <h3>Comandas abertas — ${formatCopper(total(t.tab))}</h3><table>${tabs}</table>
       <div>${t.tab.length ? button("closeTab", "Fechar conta") : ""}</div>

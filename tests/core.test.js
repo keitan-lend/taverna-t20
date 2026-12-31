@@ -161,3 +161,11 @@ test("ending the day sends away whoever has no stay", () => {
   const next = endDay(t);
   assert.deepEqual([next.day, next.guests.map(g => g.actorUuid), next.tab[0].used], [1, ["A"], 1]);
 });
+
+import { isTavernGood } from "../scripts/integration/tormenta20/catalog.js";
+
+test("bulk import takes only food, and days can be edited", () => {
+  assert.deepEqual(["food", "alchemy", "potion", ""].map(subtype => isTavernGood({ type: "consumivel", subtype })), [true, false, false, false]);
+  assert.equal(applyField(normalize({ day: 5 }), "day", "2").day, 2);
+  assert.equal(applyField(normalize({ day: 5 }), "day", "-1").day, 0);
+});

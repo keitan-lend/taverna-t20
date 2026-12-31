@@ -2,21 +2,10 @@
 
 Módulo para Foundry V14 e Tormenta20 1.6.7. Sem dependência de outros módulos.
 
-**Versão 1.0.0.**
+**Versão 1.0.1.**
 
-## Publicar (o repositório precisa ser público)
-
-Crie o repositório vazio `taverna-t20` em github.com/keitan-lend e, nesta pasta:
-
-    git init -b main
-    git add .
-    git commit -m "Base do Taverna T20"
-    git remote add origin https://github.com/keitan-lend/taverna-t20.git
-    git push -u origin main
-    git tag v1.0.0
-    git push origin v1.0.0
-
-A tag dispara o workflow que cria a release. Depois, no Foundry: Add-on Modules > Install Module > Manifest URL:
+## Instalação
+No Foundry: **Add-on Modules > Install Module**, cole em **Manifest URL** e instale:
 
     https://github.com/keitan-lend/taverna-t20/releases/latest/download/module.json
 
@@ -29,7 +18,8 @@ Abra pelo botão **Tavernas** na aba de Diários.
 - Hospedagem por tipo de descanso, com preço por noite e limite de quartos. O quarto fica ocupado até o mestre liberar.
 - Ver presentes, retirar personagens, cancelar pedidos, servir e marcar o que se perdeu.
 - Fechar a conta em partes iguais ou por consumo individual, com retomada ou estorno se algo falhar.
-- Adicionar produtos dos compêndios um a um ou todos por módulo (consumíveis, exceto poções); recolher o cardápio por categoria.
+- Adicionar produtos dos compêndios um a um ou comidas e bebidas de uma vez por módulo (alquímicos só um a um); recolher ou remover categorias inteiras.
+- Editar ou zerar os dias passados.
 - Controlar os dias: **Encerrar o dia** passa a noite de quem tem estadia, limpa a mesa e libera quartos encerrados; quem está sem estadia paga a própria conta e sai (sem saldo, sai e a conta fica aberta).
 - Editar o caixa, ver o consumo por personagem no livro-caixa e apagar registros.
 

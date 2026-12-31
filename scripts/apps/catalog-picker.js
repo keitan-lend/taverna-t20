@@ -5,28 +5,24 @@ const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
 /** Returns the chosen menu entries (empty if cancelled). */
 export async function pickProducts() {
   const products = await listProducts();
-  const row = p => `<label class="tv-pick" data-name="${esc(p.name.toLocaleLowerCase())}" data-type="${p.type}">
-    <input type="checkbox" value="${p.uuid}"><img src="${esc(p.img)}"><span>${esc(p.name)}</span><small>T$ ${p.price}</small></label>`;
+  const row = p => `<label class="tv-pick" data-name="${esc(p.name.toLocaleLowerCase())}" data-type="${p.subtype}">
+    <input type="checkbox" value="${p.uuid}"><img src="${esc(p.img)}"><span>${esc(p.name)}${p.subtype === "alchemy" ? " <em>(alquímico)</em>" : ""}</span><small>T$ ${p.price}</small></label>`;
   const rows = [...new Set(products.map(p => p.source))].sort().map(source => `<fieldset class="tv-group">
-    <legend>${esc(source)}</legend>
+    ${source ? `<legend>${esc(source)}</legend>` : ""}
     ${products.filter(p => p.source === source).map(row).join("")}</fieldset>`).join("");
   const uuids = await foundry.applications.api.DialogV2.wait({
     window: { title: "Adicionar produtos" },
     position: { width: 520 },
     content: `<input type="search" placeholder="Buscar por nome">
-      <label><input type="checkbox" class="tv-equip"> Incluir equipamentos</label>
       <div class="tv-picklist">${rows}</div>`,
     render: (event, dialog) => {
       const root = dialog.element;
       const search = root.querySelector("input[type=search]");
-      const equip = root.querySelector(".tv-equip");
       const filter = () => root.querySelectorAll(".tv-pick").forEach(row => {
-        row.hidden = !row.dataset.name.includes(search.value.toLocaleLowerCase())
-          || (row.dataset.type === "equipamento" && !equip.checked);
+        row.hidden = !row.dataset.name.includes(search.value.toLocaleLowerCase());
       });
-      root.querySelectorAll(".tv-group").forEach(g => { g.hidden = !g.querySelector(".tv-pick:not([hidden])"); });
+      root.querySelectorAll(".tv-group").forEach(g => { g.hidden = !g.querySelector(".tv-pick:not([hidden])"); g.style.display = g.hidden ? "none" : ""; });
       search.addEventListener("input", filter);
-      equip.addEventListener("change", filter);
       filter();
     },
     buttons: [{ action: "add", label: "Adicionar", default: true,
@@ -39,7 +35,7 @@ export async function pickProducts() {
 /** Adds every tavern good from the chosen modules. */
 export async function pickModules() {
   const goods = (await listProducts()).filter(isTavernGood);
-  if (!goods.length) { ui.notifications.warn("Nenhum consumível de taverna encontrado."); return []; }
+  if (!goods.length) { ui.notifications.warn("Nenhuma comida ou bebida encontrada."); return []; }
   const boxes = [...new Set(goods.map(p => p.module))].sort().map(m => `<label style="display:block">
     <input type="checkbox" name="module" value="${esc(m)}"> ${esc(m)} (${goods.filter(p => p.module === m).length})</label>`).join("");
   const chosen = await foundry.applications.api.DialogV2.wait({

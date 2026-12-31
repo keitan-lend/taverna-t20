@@ -1,4 +1,5 @@
 # Mudanças
+- **1.0.1** Cardápio só com comida, bebida e alquímicos; remover por categoria; editar e zerar dias; origem vazia sem título.
 - **1.0.0** Adicionar todos por módulo; encerrar o dia cobra e retira quem está sem estadia.
 - **0.11.0** Passar a noite com a estadia e encerrar o dia; cardápio recolhível; adicionar todos por origem.
 - **0.10.0** Consumir usa o item pelo Tormenta20.
