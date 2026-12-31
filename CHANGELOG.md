@@ -1,4 +1,5 @@
 # Mudanças
+- **1.1.1** Ajustes no README.
 - **1.1.0** Passar a noite aplica o descanso na ficha; abrir e fechar pelo relógio do mundo (Calendário de Arton); opção de avançar o calendário quando o dia vira.
 - **1.0.3** A busca nos compêndios considera correções de tipo feitas por outros módulos (ex.: Vinho Élfico).
 - **1.0.2** Seletor mostra só o que falta adicionar; bebidas já categorizadas; janelas maiores com rolagem; compatibilidade V14 declarada.

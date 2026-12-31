@@ -8,7 +8,7 @@ Com o **Taverna T20**, você pode trazer esse pedaço de Arton para dentro do Fo
 
 O módulo foi desenvolvido para **Tormenta20**, com gerenciamento pelo Mestre e uma interface própria para os jogadores.
 
-<text>**Versão 1.1.0** · Foundry VTT 14 · Tormenta20 1.6.7</text>
+**Versão 1.1.1** · Foundry VTT 14 · Tormenta20 1.6.7
 
 ---
 
@@ -84,6 +84,8 @@ Nesse processo:
 
 O Mestre também pode encerrar o dia manualmente quando precisar avançar a rotina da taverna.
 
+Se quiser, ative por taverna o avanço de 1 dia no calendário a cada virada.
+
 ### 💰 A conta chega para todos!
 
 O módulo mantém uma comanda para cada personagem e permite fechar a conta de duas maneiras:
@@ -148,7 +150,7 @@ Se preferir instalar manualmente:
 - O campo de horário descritivo da taverna é apenas informativo. Para automatizar a abertura e o fechamento, é necessário habilitar a opção correspondente e configurar os horários.
 - A entrega de itens diretamente na ficha está disponível para produtos importados do sistema. Produtos personalizados não aplicam efeitos automaticamente.
 - O pagamento da hospedagem não libera o quarto imediatamente: a ocupação é mantida até o término da estadia ou a liberação pelo Mestre.
-- Se o descanso automático não puder ser aplicado à ficha, o módulo avisará o jogador para realizar o descanso diretamente pelo sistema.
+- Se o descanso automático não puder ser aplicado à ficha, o Mestre será avisado para usar o Descanso do sistema.
 
 ---
 
