@@ -1,5 +1,6 @@
 import * as Store from "../services/tavern-store.js";
-import { applyField, effectivePrice, CATEGORIES } from "../logic/tavern-model.js";
+import { applyField, effectivePrice } from "../logic/tavern-model.js";
+import { TYPES, typeOf } from "../logic/types.js";
 import { formatCopper } from "../logic/money.js";
 import { occupants, freeRooms, release } from "../logic/rooms.js";
 import { settleDay, departing, endDay, isActiveStay } from "../logic/night.js";
@@ -56,22 +57,34 @@ export class TavernManager extends ApplicationV2 {
   static DEFAULT_OPTIONS = {
     id: "taverna-t20-manager",
     classes: ["taverna-t20"],
-    window: { title: "Tavernas", resizable: true },
+    window: { title: "Estabelecimentos", resizable: true },
     position: { width: 820, height: 640 },
     actions: {
       select(event, target) { this.selected = target.dataset.id; this.render(); },
-      async create() { this.selected = await Store.create(); this.render(); },
+      async create() {
+        const choice = await DialogV2.wait({
+          window: { title: "Novo estabelecimento" },
+          content: `<label>Nome <input type="text" name="name"></label>
+            <label>Tipo <select name="type">${Object.entries(TYPES).map(([key, t]) => `<option value="${key}">${t.icon} ${t.label}</option>`).join("")}</select></label>`,
+          buttons: [{ action: "create", label: "Criar", default: true, callback: (event, button) => ({
+            name: button.form.querySelector("[name=name]").value.trim(), type: button.form.querySelector("[name=type]").value }) }],
+          rejectClose: false
+        });
+        if (!choice?.type) return;
+        this.selected = await Store.create(choice);
+        this.render();
+      },
       async duplicate() { this.selected = await Store.duplicate(this.selected); this.render(); },
       async remove() {
-        if (Store.get(this.selected).tab.length || Store.get(this.selected).payments.length) return ui.notifications.warn("Há comandas abertas nesta taverna.");
-        if (!await DialogV2.confirm({ window: { title: "Excluir taverna" }, content: "<p>Excluir esta taverna?</p>" })) return;
+        if (Store.get(this.selected).tab.length || Store.get(this.selected).payments.length) return ui.notifications.warn("Há comandas abertas neste local.");
+        if (!await DialogV2.confirm({ window: { title: "Excluir estabelecimento" }, content: "<p>Excluir este estabelecimento?</p>" })) return;
         await Store.remove(this.selected);
         this.selected = null;
         this.render();
       },
       async addProducts() {
         const id = this.selected;
-        const entries = await pickProducts(new Set(Store.get(id).menu.map(m => m.itemUuid)));
+        const entries = await pickProducts(new Set(Store.get(id).menu.map(m => m.itemUuid)), Store.get(id).type);
         if (entries.length) await this.save(id, t => ({ ...t,
           menu: [...t.menu, ...entries.filter(e => !t.menu.some(m => m.itemUuid === e.itemUuid))] }));
       },
@@ -86,7 +99,7 @@ export class TavernManager extends ApplicationV2 {
       },
       async addAll() {
         const id = this.selected;
-        const entries = await pickModules(new Set(Store.get(id).menu.map(m => m.itemUuid)));
+        const entries = await pickModules(new Set(Store.get(id).menu.map(m => m.itemUuid)), Store.get(id).type);
         if (entries.length) await this.save(id, t => ({ ...t,
           menu: [...t.menu, ...entries.filter(e => !t.menu.some(m => m.itemUuid === e.itemUuid))] }));
       },
@@ -212,17 +225,18 @@ export class TavernManager extends ApplicationV2 {
   async _renderHTML() {
     const all = Store.list();
     const tavern = Store.get(this.selected);
-    const nav = all.map(({ id, tavern: t }) => button("select", `${t.open ? "🟢" : "⚫"} ${esc(t.name)}`,
+    const nav = all.map(({ id, tavern: t }) => button("select", `${t.open ? "🟢" : "⚫"} ${typeOf(t).icon} ${esc(t.name)}`,
       `data-id="${id}" class="${id === this.selected ? "active" : ""}"`)).join("");
-    return `<nav>${button("create", "+ Nova taverna")}${nav}</nav>
-      <section>${tavern ? this.editor(tavern) : "<p>Crie ou selecione uma taverna.</p>"}</section>`;
+    return `<nav>${button("create", "+ Novo estabelecimento")}${nav}</nav>
+      <section>${tavern ? this.editor(tavern) : "<p>Crie ou selecione um estabelecimento.</p>"}</section>`;
   }
 
   editor(t) {
+    const { categories, lodging: hasLodging, icon, label } = typeOf(t);
     const rowOf = m => `<tr>
       <td><img src="${esc(m.img)}"></td>
       <td>${input(`menu.${m.id}.name`, m.name)}</td>
-      <td><select data-field="menu.${m.id}.category">${CATEGORIES.map(c => `<option ${c === m.category ? "selected" : ""}>${c}</option>`).join("")}</select></td>
+      <td><select data-field="menu.${m.id}.category">${categories.map(c => `<option ${c === m.category ? "selected" : ""}>${c}</option>`).join("")}</select></td>
       <td>${input(`menu.${m.id}.price`, m.priceCopper / 10, 'type="number" min="0" step="0.1"')}
         <small>${formatCopper(effectivePrice(t, m.priceCopper))}</small></td>
       <td>${input(`menu.${m.id}.stock`, m.stock ?? "", 'type="number" min="0" placeholder="∞"')}</td>
@@ -231,7 +245,7 @@ export class TavernManager extends ApplicationV2 {
         <option value="inventory" ${m.deliveryMode === "inventory" ? "selected" : ""}>Vai p/ ficha</option></select>` : "No local"}</td>
       <td>${button("removeProduct", "✕", `data-id="${m.id}"`)}</td></tr>`;
     const open = key => `data-key="${key}" ${this.closed.has(key) ? "" : "open"}`;
-    const menu = CATEGORIES.map(c => [c, t.menu.filter(m => m.category === c)]).filter(([, list]) => list.length)
+    const menu = categories.map(c => [c, t.menu.filter(m => m.category === c)]).filter(([, list]) => list.length)
       .map(([c, list]) => `<details ${open(c)}><summary>${c} (${list.length})</summary>
         ${button("removeCategory", `Remover todos de ${c}`, `data-category="${c}"`)}
         <table><tr><th></th><th>Produto</th><th>Categoria</th><th>Preço (T$)</th><th>Estoque</th><th>Entrega</th><th></th></tr>
@@ -263,7 +277,7 @@ export class TavernManager extends ApplicationV2 {
       ${onTable(l) ? button("loseLine", "Perdeu", `data-id="${l.id}"`) : ""}</td></tr>`).join("");
     const waiting = t.guests.filter(g => !t.slept.includes(g.actorUuid)).map(g => esc(g.name)).join(", ");
     const day = `<p>Dias passados: ${input("day", t.day, 'type="number" min="0" style="width:70px"')} ${button("resetDays", "Zerar")}${t.slept.length ? ` · falta passar a noite: ${waiting}` : ""} ${button("endDay", "Encerrar o dia")}</p>`;
-    return `${day}${service ? `<h3>Servir e consumo</h3><div>${button("serveAll", "Servir tudo")}</div><table>${service}</table>` : ""}${pending}<p>Presentes: ${t.guests.map(g => `${esc(g.name)} ${button("kick", "Retirar", `data-id="${g.actorUuid}"`)}`).join(" · ") || "ninguém"}</p>
+    return `<h2>${icon} ${label}</h2>${hasLodging ? day : ""}${service ? `<h3>Servir e consumo</h3><div>${button("serveAll", "Servir tudo")}</div><table>${service}</table>` : ""}${pending}<p>Presentes: ${t.guests.map(g => `${esc(g.name)} ${button("kick", "Retirar", `data-id="${g.actorUuid}"`)}`).join(" · ") || "ninguém"}</p>
       ${owing ? `<h3>Fiado (saiu devendo)</h3><table>${owing}</table>` : ""}
       <h3>Comandas abertas — ${formatCopper(total(t.tab))}</h3><table>${tabs}</table>
       <div>${t.tab.length ? button("closeTab", "Fechar conta") : ""}</div>
@@ -275,15 +289,15 @@ export class TavernManager extends ApplicationV2 {
       <label>${check("autoHours", t.autoHours)} Abrir e fechar pelo relógio do mundo</label>
       ${t.autoHours ? `<label>Abre às ${input("opensAt", t.opensAt, 'type="time"')}</label>
       <label>Fecha às ${input("closesAt", t.closesAt, 'type="time"')}</label>` : ""}
-      <label>${check("advanceClock", t.advanceClock)} Ao virar o dia na taverna, avançar o calendário em 1 dia</label>
+      ${hasLodging ? `<label>${check("advanceClock", t.advanceClock)} Ao virar o dia no local, avançar o calendário em 1 dia</label>` : ""}
       <label>Imagem ${input("img", t.img)} ${button("pickImage", "Escolher")}</label>
       <label>Descrição <textarea data-field="description" rows="3">${esc(t.description)}</textarea></label>
       <label>Ajuste de preços (%) ${input("priceModifier", t.priceModifier, 'type="number" min="-100"')}</label>
       <label>${check("open", t.open)} Aberta</label>
       <details ${open("menu")}><summary><strong>Cardápio</strong></summary>${menu}</details>
       <div>${button("addProducts", "Adicionar dos compêndios")}${button("addAll", "Adicionar todos")}${button("addCustom", "Produto próprio")}</div>
-      <h3>Hospedagem (por noite)</h3><p><small>Apague o preço para voltar ao valor base. Quartos em branco = sem limite.</small></p>
-      <table><tr><th>Descanso</th><th>Preço (T$)</th><th>Cobrado</th><th>Quartos</th><th>Ocupados por</th></tr>${lodging}</table>
+      ${hasLodging ? `<h3>Hospedagem (por noite)</h3><p><small>Apague o preço para voltar ao valor base. Quartos em branco = sem limite.</small></p>
+      <table><tr><th>Descanso</th><th>Preço (T$)</th><th>Cobrado</th><th>Quartos</th><th>Ocupados por</th></tr>${lodging}</table>` : ""}
       <div>${button("duplicate", "Duplicar")}${button("remove", "Excluir")}</div>`;
   }
 

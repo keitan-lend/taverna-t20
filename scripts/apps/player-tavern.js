@@ -1,7 +1,8 @@
+import { typeOf } from "../logic/types.js";
 import * as Store from "../services/tavern-store.js";
 import { useItem } from "../integration/tormenta20/use.js";
 import { request } from "../services/network.js";
-import { effectivePrice, CATEGORIES } from "../logic/tavern-model.js";
+import { effectivePrice } from "../logic/tavern-model.js";
 import { formatCopper } from "../logic/money.js";
 import { total } from "../logic/tab.js";
 import { isActiveStay } from "../logic/night.js";
@@ -18,7 +19,7 @@ export class PlayerTavern extends ApplicationV2 {
   static DEFAULT_OPTIONS = {
     id: "taverna-t20-player",
     classes: ["taverna-t20", "tv-player"],
-    window: { title: "Taverna", resizable: true },
+    window: { title: "Estabelecimentos", resizable: true },
     position: { width: 560, height: 640 },
     actions: {
       enter() { return this.send({ action: "enter" }); },
@@ -74,7 +75,7 @@ export class PlayerTavern extends ApplicationV2 {
     const taverns = Store.list().filter(({ tavern }) => tavern.open
       || [...tavern.tab, ...tavern.payments.flatMap(p => p.lines), ...tavern.ledger.flatMap(e => e.lines)].some(l => actors.some(a => a.uuid === l.guestActorUuid)));
     if (!actors.length) return "<section><p>Você não tem personagem.</p></section>";
-    if (!taverns.length) return "<section><p>Nenhuma taverna aberta.</p></section>";
+    if (!taverns.length) return "<section><p>Nenhum estabelecimento aberto.</p></section>";
     if (!taverns.some(t => t.id === this.tavernId)) this.tavernId = taverns[0].id;
     if (!actors.some(a => a.uuid === this.actorUuid)) this.actorUuid = (actors.find(a => a === game.user.character) ?? actors[0]).uuid;
     const t = Store.get(this.tavernId);
@@ -85,9 +86,9 @@ export class PlayerTavern extends ApplicationV2 {
     const open = key => `data-key="${key}" ${this.closed.has(key) ? "" : "open"}`;
     const rowsOf = category => t.menu.filter(m => m.category === category).map(m => row("item", m.id, `<img src="${esc(m.img)}">`, m.name, m.priceCopper,
       m.stock === null ? "" : m.stock ? `(${m.stock} disponíveis)` : "(esgotado)", m.stock)).join("");
-    const menu = CATEGORIES.map(c => [c, rowsOf(c)]).filter(([, rows]) => rows)
+    const menu = typeOf(t).categories.map(c => [c, rowsOf(c)]).filter(([, rows]) => rows)
       .map(([c, rows]) => `<details ${open(c)}><summary>${c}</summary><table>${rows}</table></details>`).join("");
-    const lodging = t.lodging.filter(l => l.enabled)
+    const lodging = t.lodging.filter(l => typeOf(t).lodging && l.enabled)
       .map(l => {
         const free = freeRooms(t, l.rest);
         const has = occupants(t, l.rest).has(this.actorUuid);
@@ -106,7 +107,7 @@ export class PlayerTavern extends ApplicationV2 {
       const payers = e.shares.map(s => `${esc(s.name)} ${formatCopper(s.amount)}`).join(", ");
       return `<li>${new Date(e.date).toLocaleDateString("pt-BR")}: ${items || "conta de outros"}<br>
         Meu consumo: ${formatCopper(total(lines))} · <strong>Eu paguei: ${formatCopper(paidByMe(e)?.amount ?? 0)}</strong><br>
-        <small>${e.forgiven === undefined ? `Pagamento da conta: ${payers}` : "Fiado perdoado pelo taverneiro"}</small></li>`;
+        <small>${e.forgiven === undefined ? `Pagamento da conta: ${payers}` : "Fiado perdoado pela casa"}</small></li>`;
     }).join("");
     const table = allLines(t).filter(l => own(l) && isOpen(l)).map(l => `<tr><td></td><td>${esc(l.name)}</td>
       <td>${status(l)}</td><td>${inside && onTable(l) ? button("consume", "Consumir", `data-id="${l.id}" data-consumed="${l.consumed}"`) : ""}</td></tr>`).join("");
@@ -114,7 +115,7 @@ export class PlayerTavern extends ApplicationV2 {
     const stays = allLines(t).filter(l => own(l) && isActiveStay(l)).map(l => `<tr><td>🛏️</td><td>${esc(l.name)}</td>
       <td>${l.used ?? 0}/${l.quantity} noites</td><td>${slept ? "Aguardando os demais" : inside ? button("sleep", "Passar a noite", `data-id="${l.id}" data-used="${l.used ?? 0}"`) : ""}</td></tr>`).join("");
     return `<section>
-      <div><select name="tavernId">${options(taverns.map(x => [x.id, x.tavern.name]), this.tavernId)}</select>
+      <div><select name="tavernId">${options(taverns.map(x => [x.id, `${typeOf(x.tavern).icon} ${x.tavern.name}`]), this.tavernId)}</select>
         <select name="actorUuid">${options(actors.map(a => [a.uuid, a.name]), this.actorUuid)}</select>
         ${inside ? button("leave", "Sair") : t.open ? button("enter", "Entrar") : "<em>Fechada</em>"}</div>
       ${t.img ? `<img class="tv-banner" src="${esc(t.img)}">` : ""}
@@ -124,7 +125,7 @@ export class PlayerTavern extends ApplicationV2 {
       <details ${open("menu")}><summary><strong>Cardápio</strong></summary>${menu}</details>
       ${lodging ? `<h3>Hospedagem</h3><table>${lodging}</table>` : ""}
       <h3>Minha comanda (aguardando pagamento)</h3><table>${lines || "<tr><td>Nada pedido.</td></tr>"}</table>
-      <p><strong>Total: ${formatCopper(total(mine))}</strong></p>${!inside && mine.length ? "<p><em>Você saiu devendo. Acerte a conta com o taverneiro.</em></p>" : ""}${processing}${paid ? `<h3>Pagamentos</h3><ul>${paid}</ul>` : ""}</section>`;
+      <p><strong>Total: ${formatCopper(total(mine))}</strong></p>${!inside && mine.length ? "<p><em>Você saiu devendo. Acerte a conta no balcão.</em></p>" : ""}${processing}${paid ? `<h3>Pagamentos</h3><ul>${paid}</ul>` : ""}</section>`;
   }
 
   _replaceHTML(result, content) {

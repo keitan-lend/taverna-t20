@@ -17,14 +17,14 @@ function ownedActor(user, uuid) {
 async function handle(userId, { action, tavernId, actorUuid, lineId, kind, refId, quantity, expected }) {
   const user = game.users.get(userId);
   const actor = ownedActor(user, actorUuid);
-  if (!Store.get(tavernId)) throw new Error("Taverna não encontrada.");
+  if (!Store.get(tavernId)) throw new Error("Estabelecimento não encontrado.");
   let consumed, before;
   await Store.update(tavernId, tavern => {
     consumed = null;
     before = tavern;
     const others = tavern.guests.filter(g => g.actorUuid !== actorUuid);
     if (action === "enter") {
-      if (!tavern.open) throw new Error("Taverna fechada.");
+      if (!tavern.open) throw new Error("Estabelecimento fechado.");
       return { ...tavern, guests: [...others, { actorUuid, name: actor.name }] };
     }
     if (action === "leave") return settleDay({ ...tavern, guests: others }); // the tab stays
@@ -37,7 +37,7 @@ async function handle(userId, { action, tavernId, actorUuid, lineId, kind, refId
       return removeLine(tavern, lineId);
     }
     if (action === "sleep") {
-      if (others.length === tavern.guests.length) throw new Error("Entre na taverna primeiro.");
+      if (others.length === tavern.guests.length) throw new Error("Entre no local primeiro.");
       const stay = allLines(tavern).find(l => l.id === lineId);
       if (stay && (stay.used ?? 0) !== expected) return tavern; // double click
       return sleep(tavern, lineId, actorUuid);
@@ -45,7 +45,7 @@ async function handle(userId, { action, tavernId, actorUuid, lineId, kind, refId
     if (action === "consume") {
       const line = allLines(tavern).find(l => l.id === lineId && l.guestActorUuid === actorUuid);
       if (!line) throw new Error("Pedido não é seu.");
-      if (others.length === tavern.guests.length) throw new Error("Entre na taverna para consumir.");
+      if (others.length === tavern.guests.length) throw new Error("Entre no local para consumir.");
       if (line.consumed === expected) consumed = line.name;
       return consume(tavern, lineId, expected);
     }

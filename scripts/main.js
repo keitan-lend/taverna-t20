@@ -21,7 +21,7 @@ Hooks.on("renderJournalDirectory", (app, html) => {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "tv-open";
-  button.innerHTML = '<i class="fa-solid fa-beer-mug-empty"></i> Tavernas';
+  button.innerHTML = '<i class="fa-solid fa-beer-mug-empty"></i> Estabelecimentos';
   button.addEventListener("click", openManager);
   html.querySelector(".directory-header")?.append(button);
 });

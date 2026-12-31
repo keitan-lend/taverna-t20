@@ -1,6 +1,7 @@
 // Pure rules of the tab. Ordering reserves stock and never touches money or inventory.
 import { itemLine, lodgingLine } from "./tab.js";
 import { freeRooms, occupants } from "./rooms.js";
+import { typeOf } from "./types.js";
 import { effectivePrice } from "./tavern-model.js";
 
 const fail = code => { throw new Error(code); };
@@ -8,13 +9,13 @@ const fail = code => { throw new Error(code); };
 export function addLine(tavern, { lineId, actorUuid, actorName, kind, refId, quantity }) {
   const next = structuredClone(tavern);
   if (next.tab.some(l => l.id === lineId)) return next; // repeated request
-  if (!next.open) fail("Taverna fechada.");
-  if (!next.guests.some(g => g.actorUuid === actorUuid)) fail("Entre na taverna antes de pedir.");
+  if (!next.open) fail("Estabelecimento fechado.");
+  if (!next.guests.some(g => g.actorUuid === actorUuid)) fail("Entre no local antes de pedir.");
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99) fail("Quantidade inválida.");
   const base = { id: lineId, guestActorUuid: actorUuid, quantity };
   let line;
   if (kind === "lodging") {
-    const room = next.lodging.find(l => l.rest === refId && l.enabled) ?? fail("Hospedagem indisponível.");
+    const room = next.lodging.find(l => typeOf(next).lodging && l.rest === refId && l.enabled) ?? fail("Hospedagem indisponível.");
     if (!occupants(next, refId).has(actorUuid) && freeRooms(next, refId) === 0) fail("Não há quartos livres.");
     line = lodgingLine({ ...base, rest: room.rest, nights: quantity, unitPriceCopper: effectivePrice(next, room.priceCopper) });
     line.released = false;

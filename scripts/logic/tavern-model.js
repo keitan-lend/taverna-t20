@@ -1,12 +1,13 @@
 import { REST_TYPES } from "./tab.js";
 import { silverToCopper } from "./money.js";
+import { TYPES, shopCategory } from "./types.js";
 
 /** Base price per night, in copper (T$ 0,5 / 4 / 20). */
 export const BASE_LODGING = { ruim: 0, normal: 5, confortavel: 40, luxuoso: 200 };
-export const CATEGORIES = ["Comidas", "Bebidas", "Poções", "Outros"];
 // The system files food and drink under the same type, so drinks are told apart by name.
 const DRINK = /(?<!\p{L})(bebida|gorad|cerveja|vinho|hidromel|rum|licor|suco|chá|café|leite|aguardente|cachaça|sidra|água(?! benta))(?!\p{L})/iu;
-function categoryOf(m) {
+function categoryOf(m, place) {
+  if (place !== "taverna") return m.itemSnapshot ? shopCategory(place, m.itemSnapshot, m.name) : "Outros";
   const type = m.itemSnapshot?.system?.tipo;
   if (type === "potion") return "Poções";
   if (m.itemSnapshot && DRINK.test(m.name ?? "")) return "Bebidas";
@@ -21,9 +22,11 @@ function lodgingOf(rest, saved) {
 }
 
 export function normalize(data = {}) {
+  const place = Object.hasOwn(TYPES, data.type) ? data.type : "taverna";
   return {
     schemaVersion: 1,
-    name: data.name || "Nova taverna",
+    type: place,
+    name: data.name || TYPES[place].label,
     description: data.description ?? "",
     img: data.img ?? "",
     host: data.host ?? "",
@@ -34,7 +37,7 @@ export function normalize(data = {}) {
     autoHours: Boolean(data.autoHours), opensAt: data.opensAt || "18:00", closesAt: data.closesAt || "02:00",
     advanceClock: Boolean(data.advanceClock),
     day: data.day ?? 0, slept: data.slept ?? [],
-    menu: (data.menu ?? []).map(m => ({ ...m, category: m.category ?? categoryOf(m) })),
+    menu: (data.menu ?? []).map(m => ({ ...m, category: m.category ?? categoryOf(m, place) })),
     lodging: Object.keys(REST_TYPES).map(rest => lodgingOf(rest, data.lodging?.find(l => l.rest === rest))),
     guests: data.guests ?? [], tab: (data.tab ?? []).map(l => l.kind === "item" ? { served: 0, consumed: 0, lost: 0, ...l } : { released: false, ...l }), ledger: data.ledger ?? [], payments: data.payments ?? []
   };

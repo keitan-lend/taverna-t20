@@ -8,11 +8,22 @@ Com o **Taverna T20**, você pode trazer esse pedaço de Arton para dentro do Fo
 
 O módulo foi desenvolvido para **Tormenta20**, com gerenciamento pelo Mestre e uma interface própria para os jogadores.
 
-**Versão 1.2.0** · Foundry VTT 14 · Tormenta20 1.6.7
+**Versão 1.3.0** · Foundry VTT 14 · Tormenta20 1.6.7
 
 ---
 
 ## 🏰 O que você pode fazer?
+
+### 🗝️ Escolha o tipo de estabelecimento
+
+| Tipo | O que oferece | Hospedagem |
+|---|---|---|
+| 🍺 Taverna | Comidas e bebidas | Sim |
+| ⚔️ Armeiro | Armas, armaduras, escudos, vestuário e equipamentos | Não |
+| ⛪ Templo | Itens sagrados e voltados aos deuses | Sim |
+| 🔮 Místico | Poções, alquímicos, pergaminhos, esotéricos e acessórios | Não |
+
+Fora da taverna, os itens dos compêndios vão para a ficha depois do pagamento. O Mestre pode mudar a entrega item a item e adicionar itens de outros tipos.
 
 ### 🍖 Monte sua própria taverna
 
