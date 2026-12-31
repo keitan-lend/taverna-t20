@@ -28,7 +28,7 @@ export class PlayerTavern extends ApplicationV2 {
         return this.send({ action: "order", lineId: foundry.utils.randomID(),
           kind: target.dataset.kind, refId: target.dataset.id, quantity });
       },
-      sleep(event, target) { return this.send({ action: "sleep", lineId: target.dataset.id }); },
+      sleep(event, target) { return this.send({ action: "sleep", lineId: target.dataset.id, expected: Number(target.dataset.used) }); },
       consume(event, target) { return this.consumeLine(target.dataset.id, Number(target.dataset.consumed)); },
       cancel(event, target) { return this.send({ action: "cancel", lineId: target.dataset.id }); }
     }
@@ -112,13 +112,13 @@ export class PlayerTavern extends ApplicationV2 {
       <td>${status(l)}</td><td>${inside && onTable(l) ? button("consume", "Consumir", `data-id="${l.id}" data-consumed="${l.consumed}"`) : ""}</td></tr>`).join("");
     const slept = t.slept.includes(this.actorUuid);
     const stays = allLines(t).filter(l => own(l) && isActiveStay(l)).map(l => `<tr><td>🛏️</td><td>${esc(l.name)}</td>
-      <td>${l.used ?? 0}/${l.quantity} noites</td><td>${slept ? "Aguardando os demais" : inside ? button("sleep", "Passar a noite", `data-id="${l.id}"`) : ""}</td></tr>`).join("");
+      <td>${l.used ?? 0}/${l.quantity} noites</td><td>${slept ? "Aguardando os demais" : inside ? button("sleep", "Passar a noite", `data-id="${l.id}" data-used="${l.used ?? 0}"`) : ""}</td></tr>`).join("");
     return `<section>
       <div><select name="tavernId">${options(taverns.map(x => [x.id, x.tavern.name]), this.tavernId)}</select>
         <select name="actorUuid">${options(actors.map(a => [a.uuid, a.name]), this.actorUuid)}</select>
         ${inside ? button("leave", "Sair") : t.open ? button("enter", "Entrar") : "<em>Fechada</em>"}</div>
       ${t.img ? `<img class="tv-banner" src="${esc(t.img)}">` : ""}
-      <h2>${esc(t.name)}</h2><p>${t.host ? `Anfitrião: ${esc(t.host)}<br>` : ""}${t.hours ? `Horário: ${esc(t.hours)}<br>` : ""}${esc(t.description)}</p>
+      <h2>${esc(t.name)}</h2><p>${t.host ? `Anfitrião: ${esc(t.host)}<br>` : ""}${t.autoHours ? `Aberta das ${esc(t.opensAt)} às ${esc(t.closesAt)}<br>` : ""}${t.hours ? `Horário: ${esc(t.hours)}<br>` : ""}${esc(t.description)}</p>
       ${stays ? `<h3>Minha estadia</h3><table>${stays}</table>` : ""}
       ${table ? `<h3>Na mesa</h3><table>${table}</table>` : ""}
       <details ${open("menu")}><summary><strong>Cardápio</strong></summary>${menu}</details>

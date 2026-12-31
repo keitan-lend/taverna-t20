@@ -52,3 +52,7 @@ export async function deliverItem(actor, snapshot, quantity, deliveryKey) {
   foundry.utils.setProperty(data, `flags.${ID}.delivered.${deliveryKey}`, true);
   return actor.createEmbeddedDocuments("Item", [data]);
 }
+
+// Same values as the system's rest dialog.
+const REST_QUALITY = { ruim: 0.5, normal: 1, confortavel: 2, luxuoso: 3 };
+export const applyRest = (actor, rest) => actor.descanso(REST_QUALITY[rest] ?? 1);

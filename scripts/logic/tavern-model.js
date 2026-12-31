@@ -31,6 +31,8 @@ export function normalize(data = {}) {
     cash: data.cash ?? 0,
     priceModifier: Math.max(-100, Math.trunc(Number(data.priceModifier) || 0)),
     hours: data.hours ?? "",
+    autoHours: Boolean(data.autoHours), opensAt: data.opensAt || "18:00", closesAt: data.closesAt || "02:00",
+    advanceClock: Boolean(data.advanceClock),
     day: data.day ?? 0, slept: data.slept ?? [],
     menu: (data.menu ?? []).map(m => ({ ...m, category: m.category ?? categoryOf(m) })),
     lodging: Object.keys(REST_TYPES).map(rest => lodgingOf(rest, data.lodging?.find(l => l.rest === rest))),

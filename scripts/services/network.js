@@ -1,5 +1,6 @@
 // Players ask, the active GM validates and writes.
 import * as Store from "./tavern-store.js";
+import { afterNight } from "./time.js";
 import { addLine, removeLine } from "../logic/order.js";
 import { sleep, settleDay } from "../logic/night.js";
 import { allLines, consume } from "../logic/consumption.js";
@@ -17,10 +18,10 @@ async function handle(userId, { action, tavernId, actorUuid, lineId, kind, refId
   const user = game.users.get(userId);
   const actor = ownedActor(user, actorUuid);
   if (!Store.get(tavernId)) throw new Error("Taverna não encontrada.");
-  let consumed, dayTurned;
-  const before = Store.get(tavernId).day;
+  let consumed, before;
   await Store.update(tavernId, tavern => {
     consumed = null;
+    before = tavern;
     const others = tavern.guests.filter(g => g.actorUuid !== actorUuid);
     if (action === "enter") {
       if (!tavern.open) throw new Error("Taverna fechada.");
@@ -37,6 +38,8 @@ async function handle(userId, { action, tavernId, actorUuid, lineId, kind, refId
     }
     if (action === "sleep") {
       if (others.length === tavern.guests.length) throw new Error("Entre na taverna primeiro.");
+      const stay = allLines(tavern).find(l => l.id === lineId);
+      if (stay && (stay.used ?? 0) !== expected) return tavern; // double click
       return sleep(tavern, lineId, actorUuid);
     }
     if (action === "consume") {
@@ -48,8 +51,9 @@ async function handle(userId, { action, tavernId, actorUuid, lineId, kind, refId
     }
     throw new Error("Ação desconhecida.");
   });
-  dayTurned = Store.get(tavernId).day > before;
-  if (dayTurned) await ChatMessage.create({
+  const after = Store.get(tavernId);
+  await afterNight(before, after);
+  if (after.day > before.day) await ChatMessage.create({
     content: `Passou um dia em ${foundry.utils.escapeHTML(Store.get(tavernId).name)}.`,
     whisper: ChatMessage.getWhisperRecipients("GM").map(u => u.id)
   });

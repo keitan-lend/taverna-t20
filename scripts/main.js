@@ -4,6 +4,7 @@ import * as adapter from "./integration/tormenta20/adapter.js";
 import { TavernManager } from "./apps/tavern-manager.js";
 import { PlayerTavern } from "./apps/player-tavern.js";
 import { register } from "./services/network.js";
+import { registerClock } from "./services/time.js";
 
 let manager, player;
 function openManager() {
@@ -36,6 +37,7 @@ for (const hook of ["createJournalEntry", "updateJournalEntry", "deleteJournalEn
 Hooks.once("ready", () => {
   if (game.system.id !== "tormenta20") return ui.notifications.error("Taverna T20 requer o sistema Tormenta20.");
   register();
+  registerClock();
   game.modules.get("taverna-t20").api = { open: openManager, money, tab, adapter };
   console.log("Taverna T20 | pronto");
 });

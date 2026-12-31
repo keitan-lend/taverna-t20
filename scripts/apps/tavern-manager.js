@@ -7,6 +7,8 @@ import { removeLine } from "../logic/order.js";
 import { total } from "../logic/tab.js";
 import { allLines, isOpen, isTracked, onTable, status, serve, lose } from "../logic/consumption.js";
 import { consumptionByGuest, removeEntry } from "../logic/payment.js";
+import { isOpenAt } from "../logic/clock.js";
+import { afterNight } from "../services/time.js";
 import { paymentService } from "../services/payment-service.js";
 import * as adapter from "../integration/tormenta20/adapter.js";
 import { pickProducts, pickModules } from "./catalog-picker.js";
@@ -140,10 +142,10 @@ export class TavernManager extends ApplicationV2 {
           // Someone who cannot pay still leaves; the tab stays open for the GM to deal with.
           await this.attempt(() => payments.pay(id, { id: foundry.utils.randomID(), guestUuid: guest.actorUuid, mode: "individual" }));
         }
-        await this.save(id, endDay);
+        await this.night(id, endDay);
       },
       async kick(event, target) {
-        await this.save(this.selected, t => settleDay({ ...t,
+        await this.night(this.selected, t => settleDay({ ...t,
           guests: t.guests.filter(g => g.actorUuid !== target.dataset.id) }));
       },
       async closeTab() {
@@ -185,6 +187,14 @@ export class TavernManager extends ApplicationV2 {
 
   async save(id, change) {
     await Store.update(id, change);
+    this.render();
+  }
+
+  /** A change that may turn the day: applies rests and moves the calendar. */
+  async night(id, change) {
+    let before;
+    await Store.update(id, t => change(before = t));
+    await afterNight(before, Store.get(id));
     this.render();
   }
 
@@ -247,6 +257,10 @@ export class TavernManager extends ApplicationV2 {
       <label>Nome ${input("name", t.name)}</label>
       <label>Anfitrião ${input("host", t.host)}</label>
       <label>Horário ${input("hours", t.hours)}</label>
+      <label>${check("autoHours", t.autoHours)} Abrir e fechar pelo relógio do mundo</label>
+      ${t.autoHours ? `<label>Abre às ${input("opensAt", t.opensAt, 'type="time"')}</label>
+      <label>Fecha às ${input("closesAt", t.closesAt, 'type="time"')}</label>` : ""}
+      <label>${check("advanceClock", t.advanceClock)} Ao virar o dia na taverna, avançar o calendário em 1 dia</label>
       <label>Imagem ${input("img", t.img)} ${button("pickImage", "Escolher")}</label>
       <label>Descrição <textarea data-field="description" rows="3">${esc(t.description)}</textarea></label>
       <label>Ajuste de preços (%) ${input("priceModifier", t.priceModifier, 'type="number" min="-100"')}</label>
@@ -271,7 +285,13 @@ export class TavernManager extends ApplicationV2 {
     const id = this.selected;
     this.element.querySelectorAll("[data-field]").forEach(el => el.addEventListener("change", () => {
       const value = el.type === "checkbox" ? el.checked : el.value;
-      this.save(id, t => applyField(t, el.dataset.field, value));
+      const field = el.dataset.field;
+      this.save(id, t => {
+        const next = applyField(t, field, value);
+        // Changing the schedule takes effect right away.
+        if (["autoHours", "opensAt", "closesAt"].includes(field) && next.autoHours) next.open = isOpenAt(next, game.time.worldTime);
+        return next;
+      });
     }));
   }
 }
