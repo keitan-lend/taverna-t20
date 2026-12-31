@@ -169,3 +169,10 @@ test("bulk import takes only food, and days can be edited", () => {
   assert.equal(applyField(normalize({ day: 5 }), "day", "2").day, 2);
   assert.equal(applyField(normalize({ day: 5 }), "day", "-1").day, 0);
 });
+
+test("category is filled from the item type and drink names", () => {
+  const entry = (name, tipo) => ({ name, itemSnapshot: { system: { tipo } } });
+  const menu = [entry("Bebida comum", "food"), entry("Gorad Quente", "food"), entry("Prato do Aventureiro", "food"),
+    entry("Sopa de Peixe", "food"), entry("Água benta", "alchemy")];
+  assert.deepEqual(normalize({ menu }).menu.map(m => m.category), ["Bebidas", "Bebidas", "Comidas", "Comidas", "Outros"]);
+});

@@ -4,7 +4,14 @@ import { silverToCopper } from "./money.js";
 /** Base price per night, in copper (T$ 0,5 / 4 / 20). */
 export const BASE_LODGING = { ruim: 0, normal: 5, confortavel: 40, luxuoso: 200 };
 export const CATEGORIES = ["Comidas", "Bebidas", "Poções", "Outros"];
-const categoryOf = m => ({ food: "Comidas", potion: "Poções" })[m.itemSnapshot?.system?.tipo] ?? "Outros";
+// The system files food and drink under the same type, so drinks are told apart by name.
+const DRINK = /(?<!\p{L})(bebida|gorad|cerveja|vinho|hidromel|rum|licor|suco|chá|café|leite|aguardente|cachaça|sidra|água(?! benta))(?!\p{L})/iu;
+function categoryOf(m) {
+  const type = m.itemSnapshot?.system?.tipo;
+  if (type === "potion") return "Poções";
+  if (m.itemSnapshot && DRINK.test(m.name ?? "")) return "Bebidas";
+  return type === "food" ? "Comidas" : "Outros";
+}
 
 function lodgingOf(rest, saved) {
   const row = { rest, enabled: false, custom: false, rooms: null, ...saved };

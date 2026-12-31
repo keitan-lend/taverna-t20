@@ -69,7 +69,7 @@ export class TavernManager extends ApplicationV2 {
       },
       async addProducts() {
         const id = this.selected;
-        const entries = await pickProducts();
+        const entries = await pickProducts(new Set(Store.get(id).menu.map(m => m.itemUuid)));
         if (entries.length) await this.save(id, t => ({ ...t,
           menu: [...t.menu, ...entries.filter(e => !t.menu.some(m => m.itemUuid === e.itemUuid))] }));
       },
@@ -84,7 +84,7 @@ export class TavernManager extends ApplicationV2 {
       },
       async addAll() {
         const id = this.selected;
-        const entries = await pickModules();
+        const entries = await pickModules(new Set(Store.get(id).menu.map(m => m.itemUuid)));
         if (entries.length) await this.save(id, t => ({ ...t,
           menu: [...t.menu, ...entries.filter(e => !t.menu.some(m => m.itemUuid === e.itemUuid))] }));
       },
@@ -167,6 +167,11 @@ export class TavernManager extends ApplicationV2 {
       }
     }
   };
+
+  // Opens wide enough for the menu table, but never larger than the screen.
+  constructor(options = {}) {
+    super({ position: { width: Math.min(1150, window.innerWidth - 40), height: Math.min(850, window.innerHeight - 60) }, ...options });
+  }
 
   selected = null;
   closed = new Set();

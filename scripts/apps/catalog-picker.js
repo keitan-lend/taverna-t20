@@ -3,8 +3,9 @@ import { listProducts, toMenuEntry, isTavernGood } from "../integration/tormenta
 const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
 
 /** Returns the chosen menu entries (empty if cancelled). */
-export async function pickProducts() {
-  const products = await listProducts();
+export async function pickProducts(added = new Set()) {
+  const products = (await listProducts()).filter(p => !added.has(p.uuid));
+  if (!products.length) { ui.notifications.info("Tudo já está no cardápio."); return []; }
   const row = p => `<label class="tv-pick" data-name="${esc(p.name.toLocaleLowerCase())}" data-type="${p.subtype}">
     <input type="checkbox" value="${p.uuid}"><img src="${esc(p.img)}"><span>${esc(p.name)}${p.subtype === "alchemy" ? " <em>(alquímico)</em>" : ""}</span><small>T$ ${p.price}</small></label>`;
   const rows = [...new Set(products.map(p => p.source))].sort().map(source => `<fieldset class="tv-group">
@@ -33,9 +34,9 @@ export async function pickProducts() {
 }
 
 /** Adds every tavern good from the chosen modules. */
-export async function pickModules() {
-  const goods = (await listProducts()).filter(isTavernGood);
-  if (!goods.length) { ui.notifications.warn("Nenhuma comida ou bebida encontrada."); return []; }
+export async function pickModules(added = new Set()) {
+  const goods = (await listProducts()).filter(p => isTavernGood(p) && !added.has(p.uuid));
+  if (!goods.length) { ui.notifications.warn("Nenhuma comida ou bebida nova para adicionar."); return []; }
   const boxes = [...new Set(goods.map(p => p.module))].sort().map(m => `<label style="display:block">
     <input type="checkbox" name="module" value="${esc(m)}"> ${esc(m)} (${goods.filter(p => p.module === m).length})</label>`).join("");
   const chosen = await foundry.applications.api.DialogV2.wait({

@@ -11,7 +11,7 @@
 .tv-pick { display: flex; align-items: center; gap: 6px; }
 .tv-pick[hidden] { display: none; }
 .tv-pick span { flex: 1; }
-.tv-player td input { width: 56px; } .tv-player .tv-banner { max-height: 160px; object-fit: cover; }
+.tv-player td input { width: 56px; } .tv-player .tv-banner { width: 100%; height: auto; max-height: 320px; object-fit: contain; }
 .taverna-t20 h3 { margin: 8px 0 2px; border-bottom: 2px solid var(--color-warm-2, #c9593f); }
 .taverna-t20 h4 { margin: 4px 0; }
 .taverna-t20 table { margin: 0; }
@@ -21,3 +21,7 @@
 .tv-player td:last-child { width: 130px; white-space: nowrap; }
 .tv-entry { margin-bottom: 10px; } .tv-entry td { vertical-align: top; }
 .taverna-t20 summary { cursor: pointer; padding: 2px 0; } .tv-group[hidden] { display: none; }
+.taverna-t20 section { overflow: auto; }
+.taverna-t20 section table { min-width: 760px; }
+.tv-player section table { min-width: 480px; }
+.taverna-t20 td img { object-fit: contain; }

@@ -34,6 +34,10 @@ export class PlayerTavern extends ApplicationV2 {
     }
   };
 
+  constructor(options = {}) {
+    super({ position: { width: Math.min(820, window.innerWidth - 40), height: Math.min(850, window.innerHeight - 60) }, ...options });
+  }
+
   tavernId = null;
   actorUuid = null;
   closed = new Set();
