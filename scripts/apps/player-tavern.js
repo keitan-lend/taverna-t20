@@ -20,7 +20,7 @@ export class PlayerTavern extends ApplicationV2 {
     id: "taverna-t20-player",
     classes: ["taverna-t20", "tv-player"],
     window: { title: "Estabelecimentos", resizable: true },
-    position: { width: 560, height: 640 },
+    position: { width: 1150, height: 850 },
     actions: {
       enter() { return this.send({ action: "enter" }); },
       leave() { return this.send({ action: "leave" }); },
@@ -36,7 +36,7 @@ export class PlayerTavern extends ApplicationV2 {
   };
 
   constructor(options = {}) {
-    super({ position: { width: Math.min(820, window.innerWidth - 40), height: Math.min(850, window.innerHeight - 60) }, ...options });
+    super({ position: { width: Math.min(1150, window.innerWidth - 40), height: Math.min(850, window.innerHeight - 60) }, ...options });
   }
 
   tavernId = null;

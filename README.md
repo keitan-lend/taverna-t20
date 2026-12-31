@@ -8,7 +8,7 @@ Com o **Taverna T20**, você pode trazer esse pedaço de Arton para dentro do Fo
 
 O módulo foi desenvolvido para **Tormenta20**, com gerenciamento pelo Mestre e uma interface própria para os jogadores.
 
-**Versão 1.4.0** · Foundry VTT 14 · Tormenta20 1.6.7
+**Versão 1.4.1** · Foundry VTT 14 · Tormenta20 1.6.7
 
 ---
 

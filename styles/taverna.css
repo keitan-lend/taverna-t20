@@ -16,7 +16,9 @@
 .taverna-t20 h4 { margin: 4px 0; }
 .taverna-t20 table { margin: 0; }
 .taverna-t20 td select { min-width: 90px; }
-.tv-player td:first-child { width: 36px; }
+.tv-player td:first-child { width: 80px; }
+.taverna-t20.tv-player td img { width: 72px; height: 72px; }
+.tv-player td:first-child { font-size: 1.6em; text-align: center; }
 .tv-player td:nth-child(3) { width: 90px; }
 .tv-player td:last-child { width: 130px; white-space: nowrap; }
 .tv-entry { margin-bottom: 10px; } .tv-entry td { vertical-align: top; }
