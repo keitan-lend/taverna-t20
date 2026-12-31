@@ -135,3 +135,19 @@ test("rooms are limited per character until released, and cash can be edited", (
   assert.equal(applyField(t, "cash", "12,5").cash, 125);
   assert.equal(applyField(t, "lodging.normal.rooms", "").lodging[1].rooms, null);
 });
+
+import { sleep, settleDay } from "../scripts/logic/night.js";
+
+test("the day turns only when everyone present slept or left, clearing the table", () => {
+  let t = normalize({ open: true, guests: [{ actorUuid: "A" }, { actorUuid: "B" }],
+    lodging: [{ rest: "normal", enabled: true }], menu: [{ id: "m", name: "C", priceCopper: 1, stock: null, deliveryMode: "none" }] });
+  t = addLine(t, { lineId: "s", actorUuid: "A", kind: "lodging", refId: "normal", quantity: 2 });
+  t = serve(addLine(t, { lineId: "i", actorUuid: "B", kind: "item", refId: "m", quantity: 2 }), "i");
+  t = sleep(t, "s", "A");
+  assert.equal(t.day, 0);
+  assert.throws(() => sleep(t, "s", "A"));
+  t = settleDay({ ...t, guests: [{ actorUuid: "A" }] });
+  assert.deepEqual([t.day, t.tab.find(l => l.id === "i").lost, t.tab.find(l => l.id === "s").released], [1, 2, false]);
+  t = sleep(t, "s", "A");
+  assert.deepEqual([t.day, t.tab.find(l => l.id === "s").released], [2, true]);
+});

@@ -4,6 +4,7 @@ import { request } from "../services/network.js";
 import { effectivePrice, CATEGORIES } from "../logic/tavern-model.js";
 import { formatCopper } from "../logic/money.js";
 import { total } from "../logic/tab.js";
+import { isActiveStay } from "../logic/night.js";
 import { freeRooms, occupants } from "../logic/rooms.js";
 import { allLines, isOpen, onTable, status } from "../logic/consumption.js";
 
@@ -27,6 +28,7 @@ export class PlayerTavern extends ApplicationV2 {
         return this.send({ action: "order", lineId: foundry.utils.randomID(),
           kind: target.dataset.kind, refId: target.dataset.id, quantity });
       },
+      sleep(event, target) { return this.send({ action: "sleep", lineId: target.dataset.id }); },
       consume(event, target) { return this.consumeLine(target.dataset.id, Number(target.dataset.consumed)); },
       cancel(event, target) { return this.send({ action: "cancel", lineId: target.dataset.id }); }
     }
@@ -34,6 +36,7 @@ export class PlayerTavern extends ApplicationV2 {
 
   tavernId = null;
   actorUuid = null;
+  closed = new Set();
 
   consuming = false;
 
@@ -75,10 +78,11 @@ export class PlayerTavern extends ApplicationV2 {
     const row = (kind, id, img, name, price, note, max) => `<tr><td>${img}</td><td>${esc(name)} <small>${note}</small></td>
       <td>${formatCopper(effectivePrice(t, price))}</td>
       <td>${inside && t.open && max !== 0 ? `<input type="number" value="1" min="1" max="${max ?? 99}">${button("order", "Pedir", `data-kind="${kind}" data-id="${id}"`)}` : ""}</td></tr>`;
+    const open = key => `data-key="${key}" ${this.closed.has(key) ? "" : "open"}`;
     const rowsOf = category => t.menu.filter(m => m.category === category).map(m => row("item", m.id, `<img src="${esc(m.img)}">`, m.name, m.priceCopper,
       m.stock === null ? "" : m.stock ? `(${m.stock} disponíveis)` : "(esgotado)", m.stock)).join("");
     const menu = CATEGORIES.map(c => [c, rowsOf(c)]).filter(([, rows]) => rows)
-      .map(([c, rows]) => `<h4>${c}</h4><table>${rows}</table>`).join("");
+      .map(([c, rows]) => `<details ${open(c)}><summary>${c}</summary><table>${rows}</table></details>`).join("");
     const lodging = t.lodging.filter(l => l.enabled)
       .map(l => {
         const free = freeRooms(t, l.rest);
@@ -88,7 +92,7 @@ export class PlayerTavern extends ApplicationV2 {
       }).join("");
     const mine = t.tab.filter(l => l.guestActorUuid === this.actorUuid);
     const lines = mine.map(l => `<tr><td>${l.quantity}×</td><td>${esc(l.name)}</td><td>${formatCopper(l.quantity * l.unitPriceCopper)}</td>
-      <td>${l.served ? "" : button("cancel", "✕", `data-id="${l.id}"`)}</td></tr>`).join("");
+      <td>${l.served || l.used ? "" : button("cancel", "✕", `data-id="${l.id}"`)}</td></tr>`).join("");
     const own = l => l.guestActorUuid === this.actorUuid;
     const processing = t.payments.some(p => p.lines.some(own)) ? "<p><em>Há um pagamento em processamento.</em></p>" : "";
     const paidByMe = e => e.shares.find(s => s.actorUuid === this.actorUuid);
@@ -102,14 +106,18 @@ export class PlayerTavern extends ApplicationV2 {
     }).join("");
     const table = allLines(t).filter(l => own(l) && isOpen(l)).map(l => `<tr><td></td><td>${esc(l.name)}</td>
       <td>${status(l)}</td><td>${inside && onTable(l) ? button("consume", "Consumir", `data-id="${l.id}" data-consumed="${l.consumed}"`) : ""}</td></tr>`).join("");
+    const slept = t.slept.includes(this.actorUuid);
+    const stays = allLines(t).filter(l => own(l) && isActiveStay(l)).map(l => `<tr><td>🛏️</td><td>${esc(l.name)}</td>
+      <td>${l.used ?? 0}/${l.quantity} noites</td><td>${slept ? "Aguardando os demais" : inside ? button("sleep", "Passar a noite", `data-id="${l.id}"`) : ""}</td></tr>`).join("");
     return `<section>
       <div><select name="tavernId">${options(taverns.map(x => [x.id, x.tavern.name]), this.tavernId)}</select>
         <select name="actorUuid">${options(actors.map(a => [a.uuid, a.name]), this.actorUuid)}</select>
         ${inside ? button("leave", "Sair") : t.open ? button("enter", "Entrar") : "<em>Fechada</em>"}</div>
       ${t.img ? `<img class="tv-banner" src="${esc(t.img)}">` : ""}
       <h2>${esc(t.name)}</h2><p>${t.host ? `Anfitrião: ${esc(t.host)}<br>` : ""}${t.hours ? `Horário: ${esc(t.hours)}<br>` : ""}${esc(t.description)}</p>
+      ${stays ? `<h3>Minha estadia</h3><table>${stays}</table>` : ""}
       ${table ? `<h3>Na mesa</h3><table>${table}</table>` : ""}
-      <h3>Cardápio</h3>${menu}
+      <details ${open("menu")}><summary><strong>Cardápio</strong></summary>${menu}</details>
       ${lodging ? `<h3>Hospedagem</h3><table>${lodging}</table>` : ""}
       <h3>Minha comanda (aguardando pagamento)</h3><table>${lines || "<tr><td>Nada pedido.</td></tr>"}</table>
       <p><strong>Total: ${formatCopper(total(mine))}</strong></p>${processing}${paid ? `<h3>Pagamentos</h3><ul>${paid}</ul>` : ""}</section>`;
@@ -122,6 +130,9 @@ export class PlayerTavern extends ApplicationV2 {
   }
 
   _onRender() {
+    this.element.querySelectorAll("details[data-key]").forEach(d => d.addEventListener("toggle", () => {
+      d.open ? this.closed.delete(d.dataset.key) : this.closed.add(d.dataset.key);
+    }));
     this.element.querySelectorAll("select[name]").forEach(el => el.addEventListener("change", () => {
       this[el.name] = el.value;
       this.render();

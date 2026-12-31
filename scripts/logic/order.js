@@ -18,6 +18,7 @@ export function addLine(tavern, { lineId, actorUuid, actorName, kind, refId, qua
     if (!occupants(next, refId).has(actorUuid) && freeRooms(next, refId) === 0) fail("Não há quartos livres.");
     line = lodgingLine({ ...base, rest: room.rest, nights: quantity, unitPriceCopper: effectivePrice(next, room.priceCopper) });
     line.released = false;
+    line.used = 0;
   } else {
     const entry = next.menu.find(m => m.id === refId) ?? fail("Produto indisponível.");
     if (entry.stock !== null) {

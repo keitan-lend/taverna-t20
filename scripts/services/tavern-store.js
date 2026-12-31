@@ -32,7 +32,7 @@ export function update(id, change) {
 
 export function duplicate(id) {
   const source = get(id);
-  return create({ ...source, name: `${source.name} (cópia)`, open: false, cash: 0, guests: [], tab: [], ledger: [], payments: [] });
+  return create({ ...source, name: `${source.name} (cópia)`, open: false, cash: 0, guests: [], tab: [], ledger: [], payments: [], day: 0, slept: [] });
 }
 
 export const remove = id => game.journal.get(id)?.delete();

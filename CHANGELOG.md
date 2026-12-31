@@ -1,0 +1,12 @@
+# Mudanças
+- **0.11.0** Passar a noite com a estadia e encerrar o dia; cardápio recolhível; adicionar todos por origem.
+- **0.10.0** Consumir usa o item pelo Tormenta20.
+- **0.9.0** Limite de quartos e edição do caixa.
+- **0.8.0** Apagar registro do livro-caixa.
+- **0.7.0** Servir e consumir.
+- **0.6.0** Consumo por personagem no livro-caixa.
+- **0.5.0** Preços base de estadia, conta individual, retirar personagens, horário e categorias.
+- **0.4.0** Pagamento, entrega, caixa e livro-caixa.
+- **0.3.0** Tela do jogador e comanda.
+- **0.2.0** Tela do mestre.
+- **0.1.0** Base técnica.

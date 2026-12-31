@@ -2,14 +2,19 @@ import { silverToCopper } from "../../logic/money.js";
 
 const TYPES = new Set(["consumivel", "equipamento"]);
 
+/** Book named in the item, without the page number. */
+const bookOf = item => String(item.system?.source ?? "").replace(/[\s,;:(-]*(p|pg|pág|página)\.?\s*\d+.*$/i, "").trim();
+const packageTitle = pack => pack.metadata.packageName === game.system.id ? game.system.title
+  : game.modules.get(pack.metadata.packageName)?.title ?? pack.metadata.label;
+
 export async function listProducts() {
   const found = [];
   const add = (item, uuid, source) => TYPES.has(item.type) && found.push({
-    uuid, source, name: item.name, img: item.img, type: item.type, price: Number(item.system?.preco) || 0
+    uuid, source: bookOf(item) || source, name: item.name, img: item.img, type: item.type, price: Number(item.system?.preco) || 0
   });
   for (const pack of game.packs.filter(p => p.documentName === "Item")) {
-    const index = await pack.getIndex({ fields: ["system.preco"] });
-    for (const e of index) add(e, e.uuid, pack.metadata.label);
+    const index = await pack.getIndex({ fields: ["system.preco", "system.source"] });
+    for (const e of index) add(e, e.uuid, packageTitle(pack));
   }
   for (const item of game.items) add(item, item.uuid, "Mundo");
   return found.sort((a, b) => a.name.localeCompare(b.name));

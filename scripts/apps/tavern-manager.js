@@ -2,6 +2,7 @@ import * as Store from "../services/tavern-store.js";
 import { applyField, effectivePrice, CATEGORIES } from "../logic/tavern-model.js";
 import { formatCopper } from "../logic/money.js";
 import { occupants, freeRooms, release } from "../logic/rooms.js";
+import { settleDay } from "../logic/night.js";
 import { removeLine } from "../logic/order.js";
 import { total } from "../logic/tab.js";
 import { allLines, isOpen, isTracked, onTable, status, serve, lose } from "../logic/consumption.js";
@@ -69,7 +70,8 @@ export class TavernManager extends ApplicationV2 {
       async addProducts() {
         const id = this.selected;
         const entries = await pickProducts();
-        if (entries.length) await this.save(id, t => ({ ...t, menu: [...t.menu, ...entries] }));
+        if (entries.length) await this.save(id, t => ({ ...t,
+          menu: [...t.menu, ...entries.filter(e => !t.menu.some(m => m.itemUuid === e.itemUuid))] }));
       },
       async addCustom() {
         const entry = { id: foundry.utils.randomID(), itemUuid: null, itemSnapshot: null, name: "Novo produto",
@@ -109,8 +111,12 @@ export class TavernManager extends ApplicationV2 {
       async freeRoom(event, target) {
         await this.save(this.selected, t => release(t, target.dataset.rest, target.dataset.id));
       },
+      async endDay() {
+        await this.save(this.selected, t => settleDay(t, true));
+      },
       async kick(event, target) {
-        await this.save(this.selected, t => ({ ...t, guests: t.guests.filter(g => g.actorUuid !== target.dataset.id) }));
+        await this.save(this.selected, t => settleDay({ ...t,
+          guests: t.guests.filter(g => g.actorUuid !== target.dataset.id) }));
       },
       async closeTab() {
         const id = this.selected;
@@ -135,6 +141,7 @@ export class TavernManager extends ApplicationV2 {
   };
 
   selected = null;
+  closed = new Set();
 
   async attempt(work) {
     if (!game.user.isActiveGM) return ui.notifications.warn("Apenas o mestre ativo fecha contas.");
@@ -158,7 +165,7 @@ export class TavernManager extends ApplicationV2 {
   }
 
   editor(t) {
-    const menu = t.menu.map(m => `<tr>
+    const rowOf = m => `<tr>
       <td><img src="${esc(m.img)}"></td>
       <td>${input(`menu.${m.id}.name`, m.name)}</td>
       <td><select data-field="menu.${m.id}.category">${CATEGORIES.map(c => `<option ${c === m.category ? "selected" : ""}>${c}</option>`).join("")}</select></td>
@@ -168,7 +175,12 @@ export class TavernManager extends ApplicationV2 {
       <td>${m.itemSnapshot ? `<select data-field="menu.${m.id}.deliveryMode">
         <option value="none">No local</option>
         <option value="inventory" ${m.deliveryMode === "inventory" ? "selected" : ""}>Vai p/ ficha</option></select>` : "No local"}</td>
-      <td>${button("removeProduct", "✕", `data-id="${m.id}"`)}</td></tr>`).join("");
+      <td>${button("removeProduct", "✕", `data-id="${m.id}"`)}</td></tr>`;
+    const open = key => `data-key="${key}" ${this.closed.has(key) ? "" : "open"}`;
+    const menu = CATEGORIES.map(c => [c, t.menu.filter(m => m.category === c)]).filter(([, list]) => list.length)
+      .map(([c, list]) => `<details ${open(c)}><summary>${c} (${list.length})</summary>
+        <table><tr><th></th><th>Produto</th><th>Categoria</th><th>Preço (T$)</th><th>Estoque</th><th>Entrega</th><th></th></tr>
+        ${list.map(rowOf).join("")}</table></details>`).join("");
     const lodging = t.lodging.map(l => `<tr><td>${check(`lodging.${l.rest}.enabled`, l.enabled)} ${REST[l.rest]}</td>
       <td>${input(`lodging.${l.rest}.price`, l.priceCopper / 10, 'type="number" min="0" step="0.1"')}</td>
       <td><small>${formatCopper(effectivePrice(t, l.priceCopper))}</small></td>
@@ -191,7 +203,9 @@ export class TavernManager extends ApplicationV2 {
     const service = allLines(t).filter(isOpen).map(l => `<tr><td>${esc(l.guestName)}</td><td>${l.quantity}× ${esc(l.name)}</td>
       <td>${status(l)}</td><td>${l.served < l.quantity ? button("serveLine", "Servir", `data-id="${l.id}"`) : ""}
       ${onTable(l) ? button("loseLine", "Perdeu", `data-id="${l.id}"`) : ""}</td></tr>`).join("");
-    return `${service ? `<h3>Servir e consumo</h3><div>${button("serveAll", "Servir tudo")}</div><table>${service}</table>` : ""}${pending}<p>Presentes: ${t.guests.map(g => `${esc(g.name)} ${button("kick", "Retirar", `data-id="${g.actorUuid}"`)}`).join(" · ") || "ninguém"}</p>
+    const waiting = t.guests.filter(g => !t.slept.includes(g.actorUuid)).map(g => esc(g.name)).join(", ");
+    const day = `<p>Dias passados: ${t.day}${t.slept.length ? ` · falta passar a noite: ${waiting}` : ""} ${button("endDay", "Encerrar o dia")}</p>`;
+    return `${day}${service ? `<h3>Servir e consumo</h3><div>${button("serveAll", "Servir tudo")}</div><table>${service}</table>` : ""}${pending}<p>Presentes: ${t.guests.map(g => `${esc(g.name)} ${button("kick", "Retirar", `data-id="${g.actorUuid}"`)}`).join(" · ") || "ninguém"}</p>
       <h3>Comandas abertas — ${formatCopper(total(t.tab))}</h3><table>${tabs}</table>
       <div>${t.tab.length ? button("closeTab", "Fechar conta") : ""}</div>
       <label>Caixa (T$) ${input("cash", t.cash / 10, 'type="number" min="0" step="0.1"')}</label>
@@ -203,8 +217,7 @@ export class TavernManager extends ApplicationV2 {
       <label>Descrição <textarea data-field="description" rows="3">${esc(t.description)}</textarea></label>
       <label>Ajuste de preços (%) ${input("priceModifier", t.priceModifier, 'type="number" min="-100"')}</label>
       <label>${check("open", t.open)} Aberta</label>
-      <h3>Cardápio</h3>
-      <table><tr><th></th><th>Produto</th><th>Categoria</th><th>Preço (T$)</th><th>Estoque</th><th>Entrega</th><th></th></tr>${menu}</table>
+      <details ${open("menu")}><summary><strong>Cardápio</strong></summary>${menu}</details>
       <div>${button("addProducts", "Adicionar dos compêndios")}${button("addCustom", "Produto próprio")}</div>
       <h3>Hospedagem (por noite)</h3><p><small>Apague o preço para voltar ao valor base. Quartos em branco = sem limite.</small></p>
       <table><tr><th>Descanso</th><th>Preço (T$)</th><th>Cobrado</th><th>Quartos</th><th>Ocupados por</th></tr>${lodging}</table>
@@ -218,6 +231,9 @@ export class TavernManager extends ApplicationV2 {
   }
 
   _onRender() {
+    this.element.querySelectorAll("details[data-key]").forEach(d => d.addEventListener("toggle", () => {
+      d.open ? this.closed.delete(d.dataset.key) : this.closed.add(d.dataset.key);
+    }));
     const id = this.selected;
     this.element.querySelectorAll("[data-field]").forEach(el => el.addEventListener("change", () => {
       const value = el.type === "checkbox" ? el.checked : el.value;
