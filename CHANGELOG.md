@@ -1,10 +1,34 @@
 # Mudanças
-- **1.4.1** Janela do jogador maior, do tamanho da do mestre, e imagens dos itens ampliadas.
-- **1.4.0** O Templo encontra os itens dos deuses trazidos por suplementos, com categorias próprias.
-- **1.3.0** Tipos de estabelecimento: Taverna, Armeiro, Templo e Místico, com itens e categorias próprios. Hospedagem só em Taverna e Templo.
-- **1.2.0** Fiado: lista de quem saiu devendo, com cobrança ou perdão pelo mestre. Licença MIT.
-- **1.1.1** Ajustes no README.
-- **1.1.0** Passar a noite aplica o descanso na ficha; abrir e fechar pelo relógio do mundo (Calendário de Arton); opção de avançar o calendário quando o dia vira.
+
+## 1.4.1
+- A janela do jogador abre no mesmo tamanho da do mestre.
+- Imagens dos itens ampliadas na tela do jogador.
+
+## 1.4.0
+- O Templo encontra os itens dos deuses adicionados por suplementos, pelo nome ou pela fonte do item.
+- Novas categorias no Templo: esotéricos, vestuário, alquímicos, alimentos divinos, serviços e itens litúrgicos.
+- Alimentos do Templo são servidos no local.
+
+## 1.3.0
+- Tipos de estabelecimento: Taverna, Armeiro, Templo e Místico, cada um com itens e categorias próprios.
+- Hospedagem apenas na Taverna e no Templo.
+- Nas lojas, o item vai para a ficha depois do pagamento.
+- Opção de mostrar itens de outros tipos ao adicionar produtos.
+
+## 1.2.0
+- Fiado: lista de quem saiu devendo, com cobrança ou perdão pelo mestre.
+- Licença MIT.
+
+## 1.1.1
+- Ajustes no README.
+
+## 1.1.0
+- Passar a noite aplica o descanso na ficha.
+- Abertura e fechamento pelo relógio do mundo.
+- Opção de avançar o calendário quando o dia vira.
+- Correção: um clique duplo podia gastar duas noites.
+
+## Versões anteriores
 - **1.0.3** A busca nos compêndios considera correções de tipo feitas por outros módulos (ex.: Vinho Élfico).
 - **1.0.2** Seletor mostra só o que falta adicionar; bebidas já categorizadas; janelas maiores com rolagem; compatibilidade V14 declarada.
 - **1.0.1** Cardápio só com comida, bebida e alquímicos; remover por categoria; editar e zerar dias; origem vazia sem título.
