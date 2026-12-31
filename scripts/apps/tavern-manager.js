@@ -2,11 +2,11 @@ import * as Store from "../services/tavern-store.js";
 import { applyField, effectivePrice, CATEGORIES } from "../logic/tavern-model.js";
 import { formatCopper } from "../logic/money.js";
 import { occupants, freeRooms, release } from "../logic/rooms.js";
-import { settleDay, departing, endDay } from "../logic/night.js";
+import { settleDay, departing, endDay, isActiveStay } from "../logic/night.js";
 import { removeLine } from "../logic/order.js";
 import { total } from "../logic/tab.js";
 import { allLines, isOpen, isTracked, onTable, status, serve, lose } from "../logic/consumption.js";
-import { consumptionByGuest, removeEntry } from "../logic/payment.js";
+import { consumptionByGuest, removeEntry, debts, forgive } from "../logic/payment.js";
 import { isOpenAt } from "../logic/clock.js";
 import { afterNight } from "../services/time.js";
 import { paymentService } from "../services/payment-service.js";
@@ -153,6 +153,17 @@ export class TavernManager extends ApplicationV2 {
         const choice = await askPayment(Store.get(id));
         if (choice?.payers) await this.attempt(() => payments.pay(id, { ...choice, id: foundry.utils.randomID() }));
       },
+      async chargeDebt(event, target) {
+        const id = this.selected;
+        await this.attempt(() => payments.pay(id, { id: foundry.utils.randomID(), guestUuid: target.dataset.id, mode: "individual" }));
+      },
+      async forgiveDebt(event, target) {
+        const id = this.selected;
+        const debt = debts(Store.get(id)).find(d => d.actorUuid === target.dataset.id);
+        if (!debt || !await DialogV2.confirm({ window: { title: "Perdoar fiado" },
+          content: `<p>Perdoar ${formatCopper(debt.total)} de ${esc(debt.name)}? Nada é cobrado, e o que iria para a ficha não é entregue.</p>` })) return;
+        await this.save(id, t => forgive(t, debt.actorUuid, foundry.utils.randomID(), Date.now()));
+      },
       async resumePayment(event, target) {
         const id = this.selected;
         await this.attempt(() => payments.resume(id, target.dataset.id));
@@ -233,16 +244,19 @@ export class TavernManager extends ApplicationV2 {
         ${l.rooms === null ? "" : `<small>${freeRooms(t, l.rest)} livre(s)</small>`}</td></tr>`).join("");
     const tabs = t.tab.map(l => `<tr><td>${esc(l.guestName)}</td><td>${l.quantity}× ${esc(l.name)}</td>
       <td>${formatCopper(l.quantity * l.unitPriceCopper)}</td><td>${button("cancelLine", "✕", `data-id="${l.id}"`)}</td></tr>`).join("");
+    const owing = debts(t).map(d => `<tr><td>${esc(d.name)}${d.lines.some(isActiveStay) ? " <small>(estadia em andamento)</small>" : ""}</td>
+      <td>${d.lines.map(l => `${l.quantity}× ${esc(l.name)}`).join("<br>")}</td><td>${formatCopper(d.total)}</td>
+      <td>${button("chargeDebt", "Cobrar", `data-id="${d.actorUuid}"`)}${button("forgiveDebt", "Perdoar", `data-id="${d.actorUuid}"`)}</td></tr>`).join("");
     const pending = t.payments.map(p => `<p>⚠️ Pagamento incompleto de ${formatCopper(p.total)}
       (${p.shares.map(s => esc(s.name)).join(", ")}) ${button("resumePayment", "Retomar", `data-id="${p.id}"`)}
       ${button("abortPayment", "Cancelar e estornar", `data-id="${p.id}"`)}</p>`).join("");
     const ledger = t.ledger.slice(-20).reverse().map(e => `<article class="tv-entry">
-      <strong>${new Date(e.date).toLocaleString("pt-BR")} — ${formatCopper(e.total)}</strong>
+      <strong>${new Date(e.date).toLocaleString("pt-BR")} — ${e.forgiven === undefined ? formatCopper(e.total) : `fiado perdoado: ${formatCopper(e.forgiven)}`}</strong>
       <table><tr><th>Quem consumiu</th><th>Itens</th><th>Consumo</th></tr>${consumptionByGuest(e).map(g => `<tr>
         <td>${esc(g.name)}</td>
         <td>${g.lines.map(l => `${l.quantity}× ${esc(l.name)}${isTracked(l) ? ` <small>(${status(l)})</small>` : ""}`).join("<br>")}</td>
         <td>${formatCopper(g.total)}</td></tr>`).join("")}</table>
-      <small>Quem pagou: ${e.shares.map(s => `${esc(s.name)} ${formatCopper(s.amount)}`).join(", ")}</small>
+      <small>Quem pagou: ${e.shares.map(s => `${esc(s.name)} ${formatCopper(s.amount)}`).join(", ") || "ninguém"}</small>
       <div>${button("deleteEntry", "Apagar registro", `data-id="${e.id}"`)}</div></article>`).join("");
     const service = allLines(t).filter(isOpen).map(l => `<tr><td>${esc(l.guestName)}</td><td>${l.quantity}× ${esc(l.name)}</td>
       <td>${status(l)}</td><td>${l.served < l.quantity ? button("serveLine", "Servir", `data-id="${l.id}"`) : ""}
@@ -250,6 +264,7 @@ export class TavernManager extends ApplicationV2 {
     const waiting = t.guests.filter(g => !t.slept.includes(g.actorUuid)).map(g => esc(g.name)).join(", ");
     const day = `<p>Dias passados: ${input("day", t.day, 'type="number" min="0" style="width:70px"')} ${button("resetDays", "Zerar")}${t.slept.length ? ` · falta passar a noite: ${waiting}` : ""} ${button("endDay", "Encerrar o dia")}</p>`;
     return `${day}${service ? `<h3>Servir e consumo</h3><div>${button("serveAll", "Servir tudo")}</div><table>${service}</table>` : ""}${pending}<p>Presentes: ${t.guests.map(g => `${esc(g.name)} ${button("kick", "Retirar", `data-id="${g.actorUuid}"`)}`).join(" · ") || "ninguém"}</p>
+      ${owing ? `<h3>Fiado (saiu devendo)</h3><table>${owing}</table>` : ""}
       <h3>Comandas abertas — ${formatCopper(total(t.tab))}</h3><table>${tabs}</table>
       <div>${t.tab.length ? button("closeTab", "Fechar conta") : ""}</div>
       <label>Caixa (T$) ${input("cash", t.cash / 10, 'type="number" min="0" step="0.1"')}</label>

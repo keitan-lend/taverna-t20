@@ -35,16 +35,18 @@ export function consumptionByGuest(entry) {
   return [...guests.values()];
 }
 
+/** Ledger copy of the lines: no snapshot unless it is still needed to consume. */
+const bookLines = lines => lines.map(({ itemSnapshot, ...line }) =>
+  ({ ...line, itemUuid: itemSnapshot?.flags?.["taverna-t20"]?.sourceUuid ?? null,
+    ...(line.deliveryMode === "none" && itemSnapshot ? { itemSnapshot } : {}) }));
+
 export function finishPayment(tavern, id, date) {
   const next = structuredClone(tavern);
   const payment = next.payments.find(p => p.id === id);
   if (!payment) return next; // already booked
   next.payments = next.payments.filter(p => p.id !== id);
   next.cash += payment.total;
-  next.ledger.push({ id, date, total: payment.total, shares: payment.shares,
-    lines: payment.lines.map(({ itemSnapshot, ...line }) =>
-      ({ ...line, itemUuid: itemSnapshot?.flags?.["taverna-t20"]?.sourceUuid ?? null,
-      ...(line.deliveryMode === "none" && itemSnapshot ? { itemSnapshot } : {}) })) });
+  next.ledger.push({ id, date, total: payment.total, shares: payment.shares, lines: bookLines(payment.lines) });
   return next;
 }
 
@@ -64,5 +66,29 @@ export function abortPayment(tavern, id) {
   if (!payment) return next;
   next.payments = next.payments.filter(p => p.id !== id);
   next.tab.push(...payment.lines);
+  return next;
+}
+
+/** Open tabs of characters who already left the tavern. */
+export function debts(tavern) {
+  const present = new Set(tavern.guests.map(g => g.actorUuid));
+  return ownShares(tavern.tab.filter(l => !present.has(l.guestActorUuid)))
+    .map(({ amount, ...d }) => ({ ...d, total: amount, lines: tavern.tab.filter(l => l.guestActorUuid === d.actorUuid) }));
+}
+
+/** Waives a debt: nothing is charged or delivered; what never left the counter returns to stock. */
+export function forgive(tavern, actorUuid, id, date) {
+  const next = structuredClone(tavern);
+  if (!debts(next).some(d => d.actorUuid === actorUuid)) return next;
+  const lines = next.tab.filter(l => l.guestActorUuid === actorUuid);
+  next.tab = next.tab.filter(l => l.guestActorUuid !== actorUuid);
+  for (const l of lines) {
+    if (l.kind !== "item") continue;
+    const entry = next.menu.find(m => m.id === l.menuEntryId);
+    const kept = l.quantity - (l.deliveryMode === "none" ? l.served ?? 0 : 0);
+    if (entry && entry.stock !== null) entry.stock += kept;
+    if (l.deliveryMode === "none") Object.assign(l, { served: l.quantity, lost: l.quantity - (l.consumed ?? 0) });
+  }
+  next.ledger.push({ id, date, total: 0, forgiven: total(lines), shares: [], lines: bookLines(lines) });
   return next;
 }

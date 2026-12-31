@@ -8,7 +8,7 @@ Com o **Taverna T20**, você pode trazer esse pedaço de Arton para dentro do Fo
 
 O módulo foi desenvolvido para **Tormenta20**, com gerenciamento pelo Mestre e uma interface própria para os jogadores.
 
-**Versão 1.1.1** · Foundry VTT 14 · Tormenta20 1.6.7
+**Versão 1.2.0** · Foundry VTT 14 · Tormenta20 1.6.7
 
 ---
 
@@ -99,6 +99,10 @@ O Mestre também pode acompanhar o caixa e consultar o livro-caixa, com registro
 
 Se um pagamento for interrompido por algum problema, é possível retomar o processamento ou cancelar a operação e estornar os valores já debitados.
 
+### 📒 Fiado
+
+Quem sai sem pagar entra na lista de fiado da taverna. O Mestre pode **cobrar** o valor quando quiser ou **perdoar** a dívida, que fica registrada no livro-caixa. O que iria para a ficha não é entregue quando a dívida é perdoada.
+
 ---
 
 ## 🧙 Como funciona na prática?
@@ -161,6 +165,12 @@ Para executar os testes automatizados do projeto:
 ```bash
 npm test
 ```
+
+---
+
+## 📄 Licença
+
+Código sob a [licença MIT](LICENSE). Projeto de fã, sem vínculo oficial com os detentores de Tormenta20.
 
 ---
 

@@ -106,7 +106,7 @@ export class PlayerTavern extends ApplicationV2 {
       const payers = e.shares.map(s => `${esc(s.name)} ${formatCopper(s.amount)}`).join(", ");
       return `<li>${new Date(e.date).toLocaleDateString("pt-BR")}: ${items || "conta de outros"}<br>
         Meu consumo: ${formatCopper(total(lines))} · <strong>Eu paguei: ${formatCopper(paidByMe(e)?.amount ?? 0)}</strong><br>
-        <small>Pagamento da conta: ${payers}</small></li>`;
+        <small>${e.forgiven === undefined ? `Pagamento da conta: ${payers}` : "Fiado perdoado pelo taverneiro"}</small></li>`;
     }).join("");
     const table = allLines(t).filter(l => own(l) && isOpen(l)).map(l => `<tr><td></td><td>${esc(l.name)}</td>
       <td>${status(l)}</td><td>${inside && onTable(l) ? button("consume", "Consumir", `data-id="${l.id}" data-consumed="${l.consumed}"`) : ""}</td></tr>`).join("");
@@ -124,7 +124,7 @@ export class PlayerTavern extends ApplicationV2 {
       <details ${open("menu")}><summary><strong>Cardápio</strong></summary>${menu}</details>
       ${lodging ? `<h3>Hospedagem</h3><table>${lodging}</table>` : ""}
       <h3>Minha comanda (aguardando pagamento)</h3><table>${lines || "<tr><td>Nada pedido.</td></tr>"}</table>
-      <p><strong>Total: ${formatCopper(total(mine))}</strong></p>${processing}${paid ? `<h3>Pagamentos</h3><ul>${paid}</ul>` : ""}</section>`;
+      <p><strong>Total: ${formatCopper(total(mine))}</strong></p>${!inside && mine.length ? "<p><em>Você saiu devendo. Acerte a conta com o taverneiro.</em></p>" : ""}${processing}${paid ? `<h3>Pagamentos</h3><ul>${paid}</ul>` : ""}</section>`;
   }
 
   _replaceHTML(result, content) {
