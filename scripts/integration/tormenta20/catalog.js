@@ -1,4 +1,5 @@
 import { silverToCopper } from "../../logic/money.js";
+import { divineGroup, fromDivinePages } from "../../logic/divine.js";
 import { isSacred } from "../../logic/types.js";
 
 // Food and drink are "food"; a few are registered as alchemical (or left without a type).
@@ -7,12 +8,12 @@ const PHYSICAL = ["arma", "equipamento", "consumivel", "tesouro"];
 const ARMOR = new Set(["leve", "pesada", "escudo", "traje", "ferramenta"]);
 
 /** Whether a product belongs to this kind of establishment. */
-export function fitsType(place, { type, subtype = "", name }) {
+export function fitsType(place, { type, subtype = "", name, divine }) {
   if (place === "armeiro") return type === "arma" || type === "tesouro"
     || (type === "equipamento" && ARMOR.has(subtype)) || (type === "consumivel" && subtype === "ammo");
   if (place === "mistico") return (type === "consumivel" && ["potion", "alchemy", "scroll"].includes(subtype))
     || (type === "equipamento" && ["esoterico", "acessorio"].includes(subtype));
-  if (place === "templo") return PHYSICAL.includes(type) && isSacred(name);
+  if (place === "templo") return PHYSICAL.includes(type) && Boolean(divine || divineGroup(name) || isSacred(name));
   return type === "consumivel" && MENU_SUBTYPES.has(subtype);
 }
 
@@ -24,7 +25,7 @@ const packageTitle = pack => pack.metadata.packageName === game.system.id ? game
 export async function listProducts() {
   const found = [];
   const add = (item, uuid, source, pack = "") => PHYSICAL.includes(item.type) && found.push({
-    pack,
+    pack, divine: fromDivinePages(item.system?.source),
     uuid, source: bookOf(item), name: item.name, img: item.img, type: item.type,
     module: source, subtype: item.system?.tipo ?? "", price: Number(item.system?.preco) || 0
   });

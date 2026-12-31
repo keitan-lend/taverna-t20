@@ -1,4 +1,5 @@
 # Mudanças
+- **1.4.0** O Templo encontra os itens dos deuses trazidos por suplementos, com categorias próprias.
 - **1.3.0** Tipos de estabelecimento: Taverna, Armeiro, Templo e Místico, com itens e categorias próprios. Hospedagem só em Taverna e Templo.
 - **1.2.0** Fiado: lista de quem saiu devendo, com cobrança ou perdão pelo mestre. Licença MIT.
 - **1.1.1** Ajustes no README.

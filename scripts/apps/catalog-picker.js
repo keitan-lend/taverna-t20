@@ -3,6 +3,10 @@ import { listProducts, toMenuEntry, fitsType, isBulkGood } from "../integration/
 // Shops hand the item over after payment; the tavern serves it at the table.
 const deliveryOf = place => place === "taverna" ? "none" : "inventory";
 
+/** A temple serves its food on the spot, so the effect applies when it is consumed. */
+const placed = place => entry => place === "templo" && entry.itemSnapshot?.system?.tipo === "food"
+  ? { ...entry, deliveryMode: "none" } : entry;
+
 const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
 
 /** Returns the chosen menu entries (empty if cancelled). */
@@ -38,7 +42,7 @@ export async function pickProducts(added = new Set(), place = "taverna") {
       callback: (event, button) => [...button.form.querySelectorAll(".tv-pick:not([hidden]) input:checked")].map(i => i.value) }],
     rejectClose: false
   });
-  return Array.isArray(uuids) ? Promise.all(uuids.map(uuid => toMenuEntry(uuid, deliveryOf(place)))) : [];
+  return Array.isArray(uuids) ? (await Promise.all(uuids.map(uuid => toMenuEntry(uuid, deliveryOf(place))))).map(placed(place)) : [];
 }
 
 /** Adds every fitting good from the chosen modules. */
@@ -61,5 +65,5 @@ export async function pickModules(added = new Set(), place = "taverna") {
     rejectClose: false
   });
   if (!Array.isArray(chosen)) return [];
-  return Promise.all(goods.filter(p => chosen.includes(p.module)).map(p => toMenuEntry(p.uuid, deliveryOf(place))));
+  return (await Promise.all(goods.filter(p => chosen.includes(p.module)).map(p => toMenuEntry(p.uuid, deliveryOf(place))))).map(placed(place));
 }
