@@ -176,3 +176,13 @@ test("category is filled from the item type and drink names", () => {
     entry("Sopa de Peixe", "food"), entry("Água benta", "alchemy")];
   assert.deepEqual(normalize({ menu }).menu.map(m => m.category), ["Bebidas", "Bebidas", "Comidas", "Comidas", "Outros"]);
 });
+
+import { listProducts } from "../scripts/integration/tormenta20/catalog.js";
+
+test("the catalog reads loaded documents, where module fixes apply", async () => {
+  const wine = { uuid: "u", type: "consumivel", name: "Vinho Elfico", system: { tipo: "food" } };
+  const pack = { documentName: "Item", metadata: { packageName: "m", label: "p" }, getDocuments: async () => [wine],
+    getIndex: async () => [{ ...wine, system: { tipo: "" } }] };
+  globalThis.game = { packs: [pack], items: [], system: { id: "tormenta20" }, modules: new Map() };
+  assert.equal((await listProducts()).filter(isTavernGood).length, 1);
+});

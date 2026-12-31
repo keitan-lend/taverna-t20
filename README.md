@@ -2,7 +2,7 @@
 
 Módulo para Foundry V14 e Tormenta20 1.6.7. Sem dependência de outros módulos.
 
-**Versão 1.0.2.** Testado no Foundry V14 (build 370).
+**Versão 1.0.3.** Testado no Foundry V14 (build 370).
 
 ## Instalação
 No Foundry: **Add-on Modules > Install Module**, cole em **Manifest URL** e instale:

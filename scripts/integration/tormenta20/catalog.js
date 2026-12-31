@@ -15,8 +15,13 @@ export async function listProducts() {
     module: source, subtype: item.system?.tipo, price: Number(item.system?.preco) || 0
   });
   for (const pack of game.packs.filter(p => p.documentName === "Item")) {
-    const index = await pack.getIndex({ fields: ["system.preco", "system.source", "system.tipo"] });
-    for (const e of index) add(e, e.uuid, packageTitle(pack));
+    // Load the documents, not the index: modules such as Tormenta20 - correções fix the type while
+    // loading (e.g. "Vinho Elfico" only becomes food then), and the index keeps the raw data.
+    try {
+      for (const item of await pack.getDocuments({ type: "consumivel" })) add(item, item.uuid, packageTitle(pack));
+    } catch (error) {
+      console.warn(`Taverna T20 | compêndio ignorado: ${pack.collection}`, error);
+    }
   }
   for (const item of game.items) add(item, item.uuid, "Mundo");
   return found.sort((a, b) => a.name.localeCompare(b.name));

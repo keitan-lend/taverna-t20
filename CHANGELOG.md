@@ -1,4 +1,5 @@
 # Mudanças
+- **1.0.3** A busca nos compêndios considera correções de tipo feitas por outros módulos (ex.: Vinho Élfico).
 - **1.0.2** Seletor mostra só o que falta adicionar; bebidas já categorizadas; janelas maiores com rolagem; compatibilidade V14 declarada.
 - **1.0.1** Cardápio só com comida, bebida e alquímicos; remover por categoria; editar e zerar dias; origem vazia sem título.
 - **1.0.0** Adicionar todos por módulo; encerrar o dia cobra e retira quem está sem estadia.
