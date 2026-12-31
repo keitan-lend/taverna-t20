@@ -1,4 +1,5 @@
 # Mudanças
+- **1.0.0** Adicionar todos por módulo; encerrar o dia cobra e retira quem está sem estadia.
 - **0.11.0** Passar a noite com a estadia e encerrar o dia; cardápio recolhível; adicionar todos por origem.
 - **0.10.0** Consumir usa o item pelo Tormenta20.
 - **0.9.0** Limite de quartos e edição do caixa.

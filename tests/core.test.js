@@ -151,3 +151,13 @@ test("the day turns only when everyone present slept or left, clearing the table
   t = sleep(t, "s", "A");
   assert.deepEqual([t.day, t.tab.find(l => l.id === "s").released], [2, true]);
 });
+
+import { departing, endDay } from "../scripts/logic/night.js";
+
+test("ending the day sends away whoever has no stay", () => {
+  const t = normalize({ guests: [{ actorUuid: "A" }, { actorUuid: "B" }],
+    tab: [{ id: "s", kind: "lodging", released: false, used: 0, quantity: 2, guestActorUuid: "A" }] });
+  assert.deepEqual(departing(t).map(g => g.actorUuid), ["B"]);
+  const next = endDay(t);
+  assert.deepEqual([next.day, next.guests.map(g => g.actorUuid), next.tab[0].used], [1, ["A"], 1]);
+});

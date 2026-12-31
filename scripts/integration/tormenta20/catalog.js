@@ -10,10 +10,11 @@ const packageTitle = pack => pack.metadata.packageName === game.system.id ? game
 export async function listProducts() {
   const found = [];
   const add = (item, uuid, source) => TYPES.has(item.type) && found.push({
-    uuid, source: bookOf(item) || source, name: item.name, img: item.img, type: item.type, price: Number(item.system?.preco) || 0
+    uuid, source: bookOf(item) || source, name: item.name, img: item.img, type: item.type,
+    module: source, subtype: item.system?.tipo, price: Number(item.system?.preco) || 0
   });
   for (const pack of game.packs.filter(p => p.documentName === "Item")) {
-    const index = await pack.getIndex({ fields: ["system.preco", "system.source"] });
+    const index = await pack.getIndex({ fields: ["system.preco", "system.source", "system.tipo"] });
     for (const e of index) add(e, e.uuid, packageTitle(pack));
   }
   for (const item of game.items) add(item, item.uuid, "Mundo");
@@ -31,3 +32,6 @@ export async function toMenuEntry(uuid) {
     priceCopper: silverToCopper(item.system?.preco), stock: null, deliveryMode: "none"
   };
 }
+
+/** What a tavern sells in bulk: consumables, except potions (an alchemist's goods). */
+export const isTavernGood = p => p.type === "consumivel" && p.subtype !== "potion";

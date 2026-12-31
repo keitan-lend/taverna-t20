@@ -2,14 +2,14 @@ import * as Store from "../services/tavern-store.js";
 import { applyField, effectivePrice, CATEGORIES } from "../logic/tavern-model.js";
 import { formatCopper } from "../logic/money.js";
 import { occupants, freeRooms, release } from "../logic/rooms.js";
-import { settleDay } from "../logic/night.js";
+import { settleDay, departing, endDay } from "../logic/night.js";
 import { removeLine } from "../logic/order.js";
 import { total } from "../logic/tab.js";
 import { allLines, isOpen, isTracked, onTable, status, serve, lose } from "../logic/consumption.js";
 import { consumptionByGuest, removeEntry } from "../logic/payment.js";
 import { paymentService } from "../services/payment-service.js";
 import * as adapter from "../integration/tormenta20/adapter.js";
-import { pickProducts } from "./catalog-picker.js";
+import { pickProducts, pickModules } from "./catalog-picker.js";
 
 const { ApplicationV2, DialogV2 } = foundry.applications.api;
 const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
@@ -73,6 +73,12 @@ export class TavernManager extends ApplicationV2 {
         if (entries.length) await this.save(id, t => ({ ...t,
           menu: [...t.menu, ...entries.filter(e => !t.menu.some(m => m.itemUuid === e.itemUuid))] }));
       },
+      async addAll() {
+        const id = this.selected;
+        const entries = await pickModules();
+        if (entries.length) await this.save(id, t => ({ ...t,
+          menu: [...t.menu, ...entries.filter(e => !t.menu.some(m => m.itemUuid === e.itemUuid))] }));
+      },
       async addCustom() {
         const entry = { id: foundry.utils.randomID(), itemUuid: null, itemSnapshot: null, name: "Novo produto",
           img: "icons/svg/tankard.svg", priceCopper: 0, stock: null, deliveryMode: "none" };
@@ -112,7 +118,20 @@ export class TavernManager extends ApplicationV2 {
         await this.save(this.selected, t => release(t, target.dataset.rest, target.dataset.id));
       },
       async endDay() {
-        await this.save(this.selected, t => settleDay(t, true));
+        const id = this.selected;
+        if (!game.user.isActiveGM) return ui.notifications.warn("Apenas o mestre ativo encerra o dia.");
+        const tavern = Store.get(id);
+        const out = departing(tavern);
+        const owed = uuid => total(tavern.tab.filter(l => l.guestActorUuid === uuid));
+        const list = out.map(g => `<li>${esc(g.name)}: ${formatCopper(owed(g.actorUuid))}</li>`).join("");
+        if (!await DialogV2.confirm({ window: { title: "Encerrar o dia" },
+          content: list ? `<p>Sem estadia: pagam a própria conta e saem.</p><ul>${list}</ul>` : "<p>Encerrar o dia?</p>" })) return;
+        for (const guest of out) {
+          if (!Store.get(id).tab.some(l => l.guestActorUuid === guest.actorUuid)) continue;
+          // Someone who cannot pay still leaves; the tab stays open for the GM to deal with.
+          await this.attempt(() => payments.pay(id, { id: foundry.utils.randomID(), guestUuid: guest.actorUuid, mode: "individual" }));
+        }
+        await this.save(id, endDay);
       },
       async kick(event, target) {
         await this.save(this.selected, t => settleDay({ ...t,
@@ -218,7 +237,7 @@ export class TavernManager extends ApplicationV2 {
       <label>Ajuste de preços (%) ${input("priceModifier", t.priceModifier, 'type="number" min="-100"')}</label>
       <label>${check("open", t.open)} Aberta</label>
       <details ${open("menu")}><summary><strong>Cardápio</strong></summary>${menu}</details>
-      <div>${button("addProducts", "Adicionar dos compêndios")}${button("addCustom", "Produto próprio")}</div>
+      <div>${button("addProducts", "Adicionar dos compêndios")}${button("addAll", "Adicionar todos")}${button("addCustom", "Produto próprio")}</div>
       <h3>Hospedagem (por noite)</h3><p><small>Apague o preço para voltar ao valor base. Quartos em branco = sem limite.</small></p>
       <table><tr><th>Descanso</th><th>Preço (T$)</th><th>Cobrado</th><th>Quartos</th><th>Ocupados por</th></tr>${lodging}</table>
       <div>${button("duplicate", "Duplicar")}${button("remove", "Excluir")}</div>`;

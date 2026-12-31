@@ -33,3 +33,16 @@ export function settleDay(tavern, force = false) {
   next.slept = [];
   return next;
 }
+
+/** Present guests with no night to spend: when the GM ends the day they settle up and leave. */
+export function departing(tavern) {
+  const lines = allLines(tavern);
+  return tavern.guests.filter(g => !tavern.slept.includes(g.actorUuid)
+    && !lines.some(l => l.guestActorUuid === g.actorUuid && isActiveStay(l)));
+}
+
+export function endDay(tavern) {
+  const out = new Set(departing(tavern).map(g => g.actorUuid));
+  const next = settleDay(tavern, true);
+  return { ...next, guests: next.guests.filter(g => !out.has(g.actorUuid)) };
+}

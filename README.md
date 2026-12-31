@@ -2,7 +2,7 @@
 
 Módulo para Foundry V14 e Tormenta20 1.6.7. Sem dependência de outros módulos.
 
-**Versão 0.11.0: candidata à 1.0.**
+**Versão 1.0.0.**
 
 ## Publicar (o repositório precisa ser público)
 
@@ -13,8 +13,8 @@ Crie o repositório vazio `taverna-t20` em github.com/keitan-lend e, nesta pasta
     git commit -m "Base do Taverna T20"
     git remote add origin https://github.com/keitan-lend/taverna-t20.git
     git push -u origin main
-    git tag v0.11.0
-    git push origin v0.11.0
+    git tag v1.0.0
+    git push origin v1.0.0
 
 A tag dispara o workflow que cria a release. Depois, no Foundry: Add-on Modules > Install Module > Manifest URL:
 
@@ -29,8 +29,8 @@ Abra pelo botão **Tavernas** na aba de Diários.
 - Hospedagem por tipo de descanso, com preço por noite e limite de quartos. O quarto fica ocupado até o mestre liberar.
 - Ver presentes, retirar personagens, cancelar pedidos, servir e marcar o que se perdeu.
 - Fechar a conta em partes iguais ou por consumo individual, com retomada ou estorno se algo falhar.
-- Adicionar produtos dos compêndios um a um ou todos de uma origem; recolher o cardápio por categoria.
-- Controlar os dias: **Encerrar o dia** passa a noite de quem está presente com estadia, limpa a mesa e libera quartos encerrados.
+- Adicionar produtos dos compêndios um a um ou todos por módulo (consumíveis, exceto poções); recolher o cardápio por categoria.
+- Controlar os dias: **Encerrar o dia** passa a noite de quem tem estadia, limpa a mesa e libera quartos encerrados; quem está sem estadia paga a própria conta e sai (sem saldo, sai e a conta fica aberta).
 - Editar o caixa, ver o consumo por personagem no livro-caixa e apagar registros.
 
 **Jogador**

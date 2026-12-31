@@ -5,10 +5,11 @@ Mundo de teste, com o mestre e dois jogadores (A e B).
 - [ ] A pede 2 noites e B 1 noite; A passa a noite: o dia não vira enquanto B está presente.
 - [ ] B passa a noite: o dia vira, o que estava servido vira "perdido" e o quarto de B é liberado.
 - [ ] B sem estadia: o dia vira quando B sai ou é retirado.
-- [ ] "Encerrar o dia" desconta uma noite de quem está presente.
+- [ ] "Encerrar o dia" desconta uma noite de quem tem estadia; quem não tem paga e sai.
+- [ ] Sem saldo no encerramento: sai e a conta continua aberta.
 - [ ] Pagar só no último dia cobra todas as noites.
 - [ ] Recolher categorias (mestre e jogador) continua recolhido após um pedido.
-- [ ] "Todos de <origem>" marca só o que o filtro mostra; repetir não duplica produto.
+- [ ] "Adicionar todos" lista só módulos com consumíveis que não são poções; repetir não duplica.
 
 ## Regressão
 - [ ] Pedir não mexe em dinheiro nem inventário.
